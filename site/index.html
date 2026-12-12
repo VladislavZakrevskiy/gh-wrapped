@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Мой год на GitHub</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="stage">
+    <div class="phone" id="phone">
+      <canvas class="snow" id="snow"></canvas>
+      <div class="progress" aria-hidden="true" id="progress"></div>
+      <div id="announcement" class="sr-only" aria-live="polite"></div>
+      <div class="story" id="story"></div>
+      <div class="paused-badge" id="paused">пауза</div>
+      <button class="share-fab" data-action="open-sheet" aria-label="Поделиться" title="Поделиться">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+      </button>
+    </div>
+    <div class="hint">← → листать · пробел — пауза · тап по краям экрана</div>
+    <div class="credit" id="credit"></div>
+  </div>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

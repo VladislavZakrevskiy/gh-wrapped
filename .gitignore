@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.venv/
+raw.json
+data.json
+*.sqlite3*
+*.html
+!site/index.html
+!example/index.html
+*.png
+!example/*.png

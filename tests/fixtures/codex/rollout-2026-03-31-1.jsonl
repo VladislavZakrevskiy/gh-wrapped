@@ -1,0 +1,7 @@
+{"timestamp":"2026-03-31T22:45:00Z","type":"session_meta","payload":{"id":"main","cwd":"/demo/services/orchard","source":"cli"}}
+{"timestamp":"2026-03-31T22:45:00Z","type":"event_msg","payload":{"type":"task_started","turn_id":"a"}}
+{"timestamp":"2026-03-31T22:45:00Z","type":"turn_context","payload":{"turn_id":"a","model":"OpenAI/ALPHA"}}
+{"timestamp":"2026-03-31T22:45:00Z","type":"event_msg","payload":{"type":"user_message","message":"Count apples"}}
+{"timestamp":"2026-03-31T22:45:00Z","type":"event_msg","payload":{"type":"token_count","turn_id":"a","info":{"total_token_usage":{"input_tokens":80,"cached_input_tokens":60,"output_tokens":20,"total_tokens":100,"reasoning_output_tokens":10},"last_token_usage":{"total_tokens":100}}}}
+{"timestamp":"2026-03-31T22:45:00Z","type":"event_msg","payload":{"type":"token_count","turn_id":"a","info":{"total_token_usage":{"input_tokens":80,"cached_input_tokens":60,"output_tokens":20,"total_tokens":100,"reasoning_output_tokens":10},"last_token_usage":{"total_tokens":100}}}}
+{"timestamp":"2026-03-31T22:45:00Z","type":"response_item","payload":{"type":"function_call","name":"exec_command","call_id":"call-a"}}

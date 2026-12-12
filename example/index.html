@@ -1,0 +1,1208 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Мой год на GitHub</title>
+  <style>
+:root {
+  --night: #0b1530;
+  --night-2: #14244d;
+  --gold: #f6c453;
+  --gold-soft: #ffe7a3;
+  --red: #e2364b;
+  --green: #2fb57a;
+  --ice: #bfe3ff;
+  --text: #f7f9ff;
+  --muted: rgba(247, 249, 255, 0.68);
+  --card: rgba(255, 255, 255, 0.08);
+  --card-border: rgba(255, 255, 255, 0.14);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: #050a18;
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "YS Text", "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+.stage {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.phone {
+  position: relative;
+  height: min(100vh - 64px, 860px);
+  aspect-ratio: 9 / 19.5;
+  max-width: 100vw;
+  border-radius: 28px;
+  overflow: hidden;
+  background: radial-gradient(120% 80% at 50% 0%, var(--night-2), var(--night) 60%, #070d20);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background 0.6s ease;
+}
+
+@media (max-width: 520px) {
+  .phone { height: 100vh; width: 100vw; aspect-ratio: auto; border-radius: 0; }
+  .hint, .stage > .credit { display: none; }
+}
+
+.hint { font-size: 12px; color: rgba(255, 255, 255, 0.35); }
+.credit { font-size: 12px; color: rgba(255, 255, 255, 0.45); }
+.credit a { color: rgba(255, 255, 255, 0.75); text-decoration: none; border-bottom: 1px solid rgba(255, 255, 255, 0.25); }
+.credit a:hover { color: #fff; border-bottom-color: rgba(255, 255, 255, 0.6); }
+.credit.inline { display: none; position: relative; z-index: 8; align-self: center; margin-top: 6px; font-size: 11px; }
+@media (max-width: 520px) { .credit.inline { display: block; } }
+
+.snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+
+.progress {
+  position: absolute;
+  top: 12px; left: 12px; right: 12px;
+  display: flex; gap: 4px;
+  z-index: 5;
+}
+.progress .bar { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.25); overflow: hidden; }
+.progress .fill { height: 100%; width: 0; background: #fff; }
+
+
+.paused-badge {
+  position: absolute; top: 26px; right: 16px; z-index: 6;
+  font-size: 11px; padding: 3px 8px; border-radius: 10px;
+  background: rgba(0, 0, 0, 0.4); opacity: 0; transition: opacity 0.2s;
+}
+.paused .paused-badge { opacity: 1; }
+
+.story {
+  position: absolute; inset: 0;
+  padding: 56px 26px 32px;
+  display: flex; flex-direction: column;
+  z-index: 3;
+}
+
+.kicker {
+  font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--gold); font-weight: 700;
+}
+.title { font-size: 30px; line-height: 1.12; font-weight: 800; margin-top: 10px; }
+.subtitle { font-size: 16px; line-height: 1.4; color: var(--muted); margin-top: 10px; }
+.big { font-size: 84px; line-height: 0.95; font-weight: 900; letter-spacing: -0.03em; }
+.big small { font-size: 26px; font-weight: 700; letter-spacing: 0; margin-left: 6px; }
+.mid { font-size: 44px; font-weight: 900; letter-spacing: -0.02em; line-height: 1; }
+.gold { color: var(--gold); }
+.red { color: #ff6b7d; }
+.green { color: #5be0a3; }
+.ice { color: var(--ice); }
+.spacer { flex: 1; }
+.center { text-align: center; align-items: center; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+  padding: 14px 16px;
+  backdrop-filter: blur(6px);
+}
+.card + .card { margin-top: 10px; }
+.card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.card .value { font-size: 22px; font-weight: 800; margin-top: 4px; }
+.card .note { font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.35; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.grid2 .card + .card { margin-top: 0; }
+
+.pr-title {
+  font-size: 14px; line-height: 1.35; margin-top: 6px;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.pr-link { color: var(--ice); font-size: 12px; text-decoration: none; opacity: 0.8; position: relative; z-index: 7; }
+
+.list { list-style: none; }
+.list li {
+  display: flex; align-items: center; gap: 12px;
+  padding: 9px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 15px;
+}
+.list li:last-child { border-bottom: 0; }
+.list .rank { width: 22px; color: var(--gold); font-weight: 800; }
+.list .grow { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list .num { font-weight: 800; }
+
+.avatar {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: linear-gradient(135deg, #3a5bd9, #8a5cf6);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 14px; overflow: hidden; flex-shrink: 0;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  position: relative;
+}
+.avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.avatar.xl { width: 96px; height: 96px; font-size: 30px; border: 3px solid var(--gold); }
+.avatar.lg { width: 64px; height: 64px; font-size: 22px; }
+
+/* появление */
+.reveal { opacity: 0; transform: translateY(14px); animation: reveal 0.6s cubic-bezier(.2, .8, .2, 1) forwards; }
+@keyframes reveal { to { opacity: 1; transform: none; } }
+
+/* подарки по месяцам */
+.gifts { display: flex; align-items: flex-end; gap: 5px; height: 190px; margin-top: 18px; }
+.gift { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+.gift .box {
+  width: 100%; border-radius: 4px; position: relative;
+  background: linear-gradient(180deg, #ff5a6e, var(--red));
+  transform-origin: bottom; transform: scaleY(0);
+  animation: grow 0.9s cubic-bezier(.2, .8, .2, 1) forwards;
+}
+.gift .box::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--gold); }
+.gift.top .box { background: linear-gradient(180deg, var(--gold-soft), var(--gold)); }
+.gift.top .box::before { background: var(--red); }
+.gift .m { font-size: 10px; color: var(--muted); }
+.gift .c { font-size: 10px; font-weight: 700; }
+@keyframes grow { to { transform: scaleY(1); } }
+
+/* гирлянда */
+.garland { display: flex; flex-direction: column; gap: 5px; margin-top: 16px; }
+.garland .row { display: flex; align-items: center; gap: 2px; }
+.garland { gap: 6px; }
+.garland .mn { width: 26px; font-size: 9px; color: var(--muted); }
+.light { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); flex-shrink: 0; }
+.light.on { animation: twinkle 2.4s ease-in-out infinite; }
+.light.future { background: transparent; border: 1px dashed rgba(255, 255, 255, 0.12); }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+/* часы */
+.hours { display: flex; align-items: flex-end; gap: 3px; height: 130px; margin-top: 16px; }
+.hours .h { flex: 1; background: rgba(191, 227, 255, 0.45); border-radius: 3px 3px 0 0; transform-origin: bottom; transform: scaleY(0); animation: grow 0.8s ease forwards; }
+.hours .h.peak { background: var(--gold); }
+.hours-axis { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+/* снежинка */
+.flake { position: relative; width: 100%; aspect-ratio: 1; margin-top: 6px; flex-shrink: 0; }
+.flake svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.flake .node { position: absolute; transform: translate(-50%, -22px); display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; }
+.flake .node > div { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.flake .node .w { color: var(--gold); font-weight: 800; }
+
+.emoji-hero { font-size: 110px; line-height: 1; }
+.bounce { animation: bounce 2.2s ease-in-out infinite; display: inline-block; }
+@keyframes bounce { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-10px) rotate(3deg); } }
+
+.chip {
+  display: inline-block; padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 700;
+  background: rgba(246, 196, 83, 0.15); color: var(--gold); border: 1px solid rgba(246, 196, 83, 0.35);
+}
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+.btn {
+  position: relative; z-index: 8;
+  display: block; width: 100%; padding: 15px; border: 0; border-radius: 16px;
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  color: #2a1a00; font-size: 16px; font-weight: 800; cursor: pointer;
+}
+.btn.secondary { background: rgba(255, 255, 255, 0.1); color: var(--text); margin-top: 10px; }
+
+.footnote { font-size: 11px; color: rgba(255, 255, 255, 0.4); margin-top: 10px; line-height: 1.4; }
+.bounce.reveal { animation: reveal 0.6s cubic-bezier(.2, .8, .2, 1) forwards, bounce 2.2s ease-in-out infinite; }
+.flake .center-node { transform: translate(-50%, -50%); }
+.flake .node.up { transform: translate(-50%, calc(-100% + 22px)); }
+.flake .node.up > div { flex-direction: column-reverse; }
+
+.btn-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 10px; }
+.btn-row .btn.secondary { margin-top: 0; padding: 13px 8px; font-size: 14px; }
+.link-btn {
+  position: relative; z-index: 8; margin-top: 12px; background: none; border: 0;
+  color: var(--muted); font-size: 14px; cursor: pointer; align-self: center;
+}
+.share-fab {
+  position: absolute; top: 24px; right: 14px; z-index: 7;
+  width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, 0.12); color: #fff; backdrop-filter: blur(6px);
+}
+.share-fab:hover { background: rgba(255, 255, 255, 0.22); }
+.paused-badge { right: 56px; }
+.toast {
+  position: absolute; left: 50%; bottom: 28px; z-index: 9;
+  transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+  padding: 10px 16px; border-radius: 14px; white-space: nowrap;
+  background: rgba(10, 16, 36, 0.92); border: 1px solid var(--card-border);
+  font-size: 14px; font-weight: 600; transition: opacity 0.25s, transform 0.25s;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+.sheet-backdrop {
+  position: absolute; inset: 0; z-index: 10;
+  background: rgba(3, 6, 16, 0); pointer-events: none; transition: background 0.25s;
+}
+.sheet-backdrop.open { background: rgba(3, 6, 16, 0.55); pointer-events: auto; }
+.sheet {
+  position: absolute; left: 10px; right: 10px; bottom: 10px;
+  padding: 14px 12px 10px; border-radius: 22px;
+  background: rgba(22, 32, 64, 0.97); border: 1px solid var(--card-border);
+  transform: translateY(110%); transition: transform 0.3s cubic-bezier(.2, .8, .2, 1);
+}
+.sheet-backdrop.open .sheet { transform: none; }
+.sheet-title { font-size: 13px; color: var(--muted); text-align: center; margin-bottom: 8px; }
+.sheet-item {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 13px 12px; border: 0; border-radius: 14px; cursor: pointer;
+  background: transparent; color: var(--text); font-size: 16px; font-weight: 600; text-align: left;
+}
+.sheet-item:hover { background: rgba(255, 255, 255, 0.07); }
+.sheet-item .ic { width: 22px; text-align: center; color: var(--gold); flex-shrink: 0; }
+.sheet-cancel {
+  display: block; width: 100%; margin-top: 6px; padding: 12px; border: 0; border-radius: 14px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.08); color: var(--text); font-size: 15px; font-weight: 600;
+}
+
+.week { display: flex; align-items: stretch; gap: 8px; height: 230px; margin-top: 22px; }
+.week .d { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.week .bar { width: 100%; border-radius: 6px 6px 0 0; background: rgba(191, 227, 255, 0.45); transform-origin: bottom; transform: scaleY(0); animation: grow 0.8s ease forwards; }
+.week .d.weekend .bar { background: linear-gradient(180deg, #ff5a6e, var(--red)); box-shadow: 0 0 14px rgba(226, 54, 75, 0.55); }
+.week .n { font-size: 13px; font-weight: 800; margin-bottom: 6px; }
+.week .d.weekend .n { color: #ff6b7d; }
+.week-axis { display: flex; gap: 8px; margin-top: 6px; }
+.week-axis span { flex: 1; text-align: center; font-size: 12px; color: var(--muted); }
+.week-axis span.weekend { color: #ff6b7d; font-weight: 700; }
+.list.wrap .grow { white-space: normal; line-height: 1.3; padding-right: 8px; }
+
+.badges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 16px; }
+.badge { background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px; padding: 9px 6px 8px; text-align: center; }
+.badge .b-emoji { font-size: 26px; line-height: 1.1; }
+.badge .b-title { font-size: 10px; font-weight: 800; line-height: 1.15; margin-top: 4px; min-height: 2.4em; display: flex; align-items: center; justify-content: center; padding: 0 2px; hyphens: none; overflow-wrap: break-word; word-break: normal; }
+.badge .b-stars { color: var(--gold); font-size: 12px; letter-spacing: 1px; margin-top: 2px; }
+.badge .b-stars span { color: rgba(255, 255, 255, 0.18); }
+.badge .b-note { font-size: 10.5px; color: var(--muted); line-height: 1.25; margin-top: 2px; }
+.badge.locked { background: rgba(255, 255, 255, 0.03); border-style: dashed; }
+.badge.locked .b-emoji { filter: grayscale(1); opacity: 0.35; }
+.badge.locked .b-title { color: var(--muted); }
+.badge[data-badge] { cursor: help; outline: none; transition: border-color 0.15s ease, background 0.15s ease; }
+.badge.active { border-color: rgba(255, 214, 120, 0.65); background: rgba(255, 255, 255, 0.13); }
+.badge-tip {
+  position: absolute; z-index: 12; width: min(260px, calc(100% - 20px)); padding: 12px 14px;
+  border-radius: 14px; background: rgba(12, 20, 46, 0.97); border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5); color: #fff; font-size: 12.5px; line-height: 1.35;
+  opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.badge-tip.on { opacity: 1; transform: none; }
+.badge-tip .tip-head { font-weight: 800; font-size: 14px; }
+.badge-tip .tip-about { color: var(--muted); margin-top: 4px; }
+.badge-tip .tip-levels { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 3px; }
+.badge-tip .tip-levels li { display: flex; gap: 8px; color: rgba(255, 255, 255, 0.5); }
+.badge-tip .tip-levels li.got { color: #fff; }
+.badge-tip .tip-stars { flex: none; width: 36px; letter-spacing: 1px; color: rgba(255, 255, 255, 0.25); }
+.badge-tip .got .tip-stars { color: var(--gold); }
+.badge-tip .tip-have { margin-top: 8px; color: var(--gold); }
+
+.persona-list li { align-items: center; }
+.persona-list .p-emoji { width: 36px; font-size: 24px; flex-shrink: 0; }
+.persona-list .grow { white-space: normal; }
+.persona-list .p-why { display: block; font-size: 12.5px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+
+.badge-strip { margin-top: 10px; padding: 12px 14px; }
+.badge-strip .strip { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 8px; font-size: 21px; line-height: 1.2; }
+.badge-strip .strip .off { filter: grayscale(1); opacity: 0.3; }
+
+/* ---------- живой режим: экран сбора ---------- */
+.progress .bar.locked { opacity: 0.35; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.4) 0 3px, transparent 3px 6px); }
+.phone.collecting .progress, .phone.collecting .share-fab, .phone.pending .share-fab { display: none; }
+.collect-pill {
+  position: absolute; top: 24px; left: 14px; z-index: 6; display: none;
+  font: inherit; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 12px; border: 0;
+  background: rgba(0, 0, 0, 0.45); color: #fff; cursor: pointer;
+}
+.phone.pending:not(.collecting) .collect-pill { display: block; }
+.collect-head { display: flex; align-items: baseline; gap: 12px; margin-top: 14px; }
+.collect-head .big { font-size: 64px; }
+.collect-head .subtitle { margin: 0; }
+.bulbs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 16px; }
+.bulb { width: 10px; height: 14px; border-radius: 50% 50% 45% 45%; background: rgba(255, 255, 255, 0.14); transition: background 0.4s, box-shadow 0.4s; }
+.bulb.on { background: var(--c); box-shadow: 0 0 10px var(--c); }
+.bulbs-note { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.stages { list-style: none; margin-top: 14px; }
+.st { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.st-emoji { width: 22px; text-align: center; font-size: 17px; }
+.st .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.st-title { font-size: 13px; line-height: 1.2; }
+.st-note { font-size: 11px; color: #ffb4bd; }
+.st-eta { font-size: 11px; color: var(--muted); }
+.st-bar { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.st-bar i { display: block; height: 100%; background: var(--gold); }
+.st.done .st-bar i { background: var(--green); }
+.st.failed .st-bar i { background: var(--red); }
+.st.pending { opacity: 0.55; }
+.st.running .st-emoji { animation: st-pulse 1.2s ease-in-out infinite; }
+.st .num { font-size: 12px; font-weight: 700; min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
+.st.done .num { color: var(--green); }
+.card.warn { border-color: rgba(226, 54, 75, 0.5); background: rgba(226, 54, 75, 0.12); margin-top: 10px; overflow-wrap: anywhere; }
+.card.warn code { display: block; margin-top: 6px; font-size: 11px; word-break: break-all; color: var(--gold-soft); }
+.btn[disabled] { opacity: 0.45; cursor: default; }
+.early-note { margin: 10px 0; padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.78); font-size: 13px; line-height: 1.35; text-align: center; }
+@keyframes st-pulse { 50% { transform: scale(1.25); } }
+
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.progress { top:calc(12px + env(safe-area-inset-top)); }
+.story { padding-top:calc(60px + env(safe-area-inset-top)); padding-bottom:calc(24px + env(safe-area-inset-bottom)); }
+.scene { flex:1; min-height:0; display:flex; flex-direction:column; justify-content:center; gap:14px; }
+.scene .subtitle { margin:0; }
+.headline { font:700 clamp(46px,15vw,72px)/1.05 Georgia,serif; color:var(--gold-soft); }
+.metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.metrics > div,.ranking { background:var(--card); padding:14px; border-radius:12px; }
+.metrics strong,.timeline strong { display:block; font-size:clamp(20px,6vw,27px); white-space:nowrap; }
+.scene .metrics { margin-top: 6px; }
+.scene small { display:block; color:#c6d6ee; font-size:13px; margin-top:4px; }
+.tool-grid .metrics { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.tool-grid .metrics > div { padding:12px 5px; text-align:center; }
+.tool-grid strong { font-size:15px; }
+.timeline { list-style:none; padding-left:18px; }
+.timeline li { border-left:1px solid var(--gold); padding:0 0 24px 24px; position:relative; }
+.timeline li:before { content:''; position:absolute; left:-5px; top:8px; width:9px; height:9px; border-radius:50%; background:var(--gold); }
+.plot { display:flex; align-items:stretch; height:170px; gap:3px; margin-bottom:25px; }
+.column { flex:1; position:relative; display:flex; align-items:flex-end; }
+.column i { display:block; width:100%; background:linear-gradient(var(--gold-soft),#b37336); border-radius:4px 4px 0 0; }
+.column .absent { height:10% !important; border:1px dashed #c6d6ee; background:none; }
+.column small { position:absolute; top:100%; font-size:11px; }
+.lights { display:grid; gap:8px; }
+.lights > div { display:grid; grid-template-columns:24px repeat(31,minmax(0,1fr)); gap:2px; align-items:center; }
+.lights small { font-size:11px; margin:0; }
+.lights i { aspect-ratio:1; border-radius:50%; background:#495672; }
+.lights .lit { background:#ffdf8a; box-shadow:0 0 5px #ffcf69; }
+.ranking strong { color: #fff; }
+.ranking i { display:block; height:4px; background:var(--gold); margin-top:8px; }
+.badge { color:inherit; }
+.badge:focus-visible,button:focus-visible { outline:2px solid var(--gold); }
+.stamp-strip { display:grid; grid-template-columns:repeat(5,1fr); text-align:center; gap:5px; font-size:23px; }
+@media(max-width:520px){.phone{height:100dvh;}}
+@media(max-height:700px){.story{padding-top:calc(48px + env(safe-area-inset-top));}.scene{gap:8px;}.scene .badges{gap:4px;margin:0;}.badge{padding:4px;}.badge .b-title{min-height:0;}.scene .ranking,.metrics > div{padding:9px;}.story .title{font-size:28px;}.scene .link-btn{display:none;}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;}.reveal{opacity:1!important;transform:none!important;}.snow{display:none;}}
+.empty-year .share-fab { display:none; }
+.postcard-metrics strong { white-space: nowrap; font-size: clamp(16px, 5.2vw, 23px); letter-spacing: -0.02em; }
+.postcard-metrics small { font-size: 12px; }
+.sort-models { align-self:flex-start; padding:8px 14px; background:var(--card); color:var(--ice); border:1px solid var(--card-border); border-radius:14px; cursor:pointer; }
+.share-fab { top:calc(24px + env(safe-area-inset-top)); }
+.lanes { display:grid; gap:7px; }
+.lanes i { height:8px; border-radius:4px; background:var(--gold); }
+.scene .ranking, .story h1 { overflow-wrap:anywhere; }
+.progress .bar[hidden] { display:none; }
+.collecting .story { overflow:auto; }
+
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="phone" id="phone">
+      <canvas class="snow" id="snow"></canvas>
+      <div class="progress" aria-hidden="true" id="progress"></div>
+      <div id="announcement" class="sr-only" aria-live="polite"></div>
+      <div class="story" id="story"></div>
+      <div class="paused-badge" id="paused">пауза</div>
+      <button class="share-fab" data-action="open-sheet" aria-label="Поделиться" title="Поделиться">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+      </button>
+    </div>
+    <div class="hint">← → листать · пробел — пауза · тап по краям экрана</div>
+    <div class="credit" id="credit"></div>
+  </div>
+  <script>window.WRAPPED = {"_meta": {"login": "demo", "year": 2026, "enabled": null, "include_external": null, "pricing": null}, "login": "demo", "name": "Аня", "year": 2026, "tz": "UTC", "generatedAt": null, "asof": "", "coverage": {"sources": [{"id": "codex", "label": "Codex", "first": "2026-01-01", "last": "2026-12-01", "present": true}, {"id": "claude", "label": "Claude", "first": "2026-01-01", "last": "2026-12-01", "present": true}], "partial": false, "first": "2026-01-01", "last": "2026-12-01"}, "totals": {"sessions": 198, "turns": 360, "activeDays": 120, "streak": 4, "tokens": {"input": 3900000, "output": 525000, "cache_read": 2520000, "cache_write": 0, "total": 6945000}, "cost": {"logged": 153.0, "estimated": 153.0, "priced": null, "coverage": null}, "files": 0, "added": 0, "deleted": 0, "toolErrors": 0}, "agents": {"codex": {"id": "codex", "label": "Codex", "emoji": "🦾", "present": true, "sessions": 66, "turns": 120, "tokens": 2315000, "cost": 51, "share": 0.3333, "first": "2026-01-01", "last": "2026-12-01"}, "claude": {"id": "claude", "label": "Claude", "emoji": "🎻", "present": true, "sessions": 132, "turns": 240, "tokens": 4630000, "cost": 102, "share": 0.6667, "first": "2026-01-01", "last": "2026-12-01"}, "pi": {"id": "pi", "label": "Pi", "emoji": "π", "present": false, "sessions": 0, "turns": 0, "tokens": 0, "cost": null, "share": 0, "first": null, "last": null}, "gemini": {"id": "gemini", "label": "Gemini", "emoji": "✨", "present": false, "sessions": 0, "turns": 0, "tokens": 0, "cost": null, "share": 0, "first": null, "last": null}, "qwen": {"id": "qwen", "label": "Qwen", "emoji": "⭐", "present": false, "sessions": 0, "turns": 0, "tokens": 0, "cost": null, "share": 0, "first": null, "last": null}, "opencode": {"id": "opencode", "label": "OpenCode", "emoji": "🔧", "present": false, "sessions": 0, "turns": 0, "tokens": 0, "cost": null, "share": 0, "first": null, "last": null}, "omp": {"id": "omp", "label": "OMP", "emoji": "🐙", "present": false, "sessions": 0, "turns": 0, "tokens": 0, "cost": null, "share": 0, "first": null, "last": null}, "cursor": {"id": "cursor", "label": "Cursor", "emoji": "🖱", "present": false, "sessions": 0, "turns": 0, "tokens": 0, "cost": null, "share": 0, "first": null, "last": null}}, "months": [{"month": 1, "sessions": 9, "turns": 30}, {"month": 2, "sessions": 12, "turns": 30}, {"month": 3, "sessions": 15, "turns": 30}, {"month": 4, "sessions": 18, "turns": 30}, {"month": 5, "sessions": 21, "turns": 30}, {"month": 6, "sessions": 24, "turns": 30}, {"month": 7, "sessions": 27, "turns": 30}, {"month": 8, "sessions": 30, "turns": 30}, {"month": 9, "sessions": 6, "turns": 30}, {"month": 10, "sessions": 9, "turns": 30}, {"month": 11, "sessions": 12, "turns": 30}, {"month": 12, "sessions": 15, "turns": 30}], "topMonth": {"month": 8, "sessions": 30, "turns": 30}, "days": {"2026-01-01": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-01-02": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-01-03": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-01-04": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-01-06": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-01-07": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-01-08": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-01-09": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-01-11": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-01-12": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-01-13": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-01-14": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-01-16": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-01-17": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-01-18": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-01-19": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-01-21": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-01-22": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-01-23": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-01-24": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-02-01": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-02-02": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-02-03": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-02-04": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-02-06": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-02-07": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-02-08": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-02-09": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-02-11": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-02-12": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-02-13": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-02-14": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-02-16": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-02-17": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-02-18": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-02-19": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-02-21": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-02-22": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-02-23": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-02-24": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-03-01": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-03-02": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-03-03": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-03-04": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-03-06": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-03-07": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-03-08": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-03-09": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-03-11": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-03-12": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-03-13": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-03-14": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-03-16": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-03-17": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-03-18": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-03-19": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-03-21": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-03-22": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-03-23": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-03-24": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-04-01": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-04-02": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-04-03": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-04-04": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-04-06": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-04-07": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-04-08": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-04-09": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-04-11": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-04-12": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-04-13": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-04-14": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-04-16": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-04-17": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-04-18": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-04-19": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-04-21": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-04-22": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-04-23": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-04-24": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-06-01": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-06-02": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-06-03": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-06-04": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-06-06": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-06-07": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-06-08": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-06-09": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-06-11": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-06-12": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-06-13": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-06-14": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-06-16": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-06-17": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-06-18": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-06-19": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-06-21": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-06-22": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-06-23": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-06-24": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-07-01": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-07-02": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-07-03": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-07-04": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-07-06": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-07-07": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-07-08": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-07-09": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-07-11": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-07-12": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-07-13": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-07-14": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-07-16": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-07-17": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-07-18": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-07-19": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-07-21": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-07-22": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-07-23": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}, "2026-07-24": {"sessions": 0, "turns": 3, "tools": 0, "tokens": 0}}, "hours": [2, 4, 2, 0, 0, 0, 0, 6, 18, 42, 60, 30, 24, 46, 58, 50, 22, 18, 46, 10, 28, 24, 16, 18], "tools": [{"name": "read", "count": 639}, {"name": "bash", "count": 534}, {"name": "edit", "count": 330}], "models": [{"id": "claude-sonnet-5-5", "calls": 1, "tokens": 4630000, "cost": 0.0, "exact": false, "share": 0.6667}, {"id": "gpt-6.2-astra", "calls": 1, "tokens": 2315000, "cost": 0.0, "exact": false, "share": 0.3333}], "auto": {"sessions": 0, "subagents": 21, "calls": null, "tokens": null, "cost": null}, "partial": false, "phrases": [], "longestBreak": 0, "github": {"joined": "2018-02-01", "commits": 826, "repos": 17, "opened": 126, "merged": 117, "discarded": 5, "added": 42057, "removed": 28665, "files": 1243, "removedMost": 4200, "night": 5, "friday": 11, "weekend": 6, "selfMerged": 21, "solo": 6, "decisions": 93, "firstApproved": 61, "comments": 280, "longestThread": 31, "fast": 53, "slow": 7344000, "span": ["2026-02-01", "2026-04-27"], "median": 27540, "firstReview": 4532, "stars": 38, "received": 64, "starDays": 12, "issues": 41, "closed": 19, "linked": 15, "reviewed": 71, "reviews": 127, "approvals": 91, "ai": 26, "aiShare": 22, "months": [7, 12, 10, 8, 7, 9, 14, 9, 11, 8, 16, 6], "languages": [["TypeScript", 524], ["Python", 357], ["Go", 193]], "projects": [["demo/atlas", 77, false], ["demo/spruce", 34, false]], "incoming": [["max-demo", 28], ["jack-demo", 14]], "outgoing": [["max-demo", 26], ["el-demo", 12]], "mutual": [["max-demo", 28, 26]], "hours": [1, 2, 1, 0, 0, 0, 0, 3, 9, 21, 30, 15, 12, 23, 29, 25, 11, 9, 23, 5, 14, 12, 8, 9], "days": {"2026-01-01": 2, "2026-01-02": 3, "2026-01-03": 4, "2026-01-04": 5, "2026-01-06": 7, "2026-01-07": 8, "2026-01-08": 9, "2026-01-09": 10, "2026-01-11": 2, "2026-01-12": 3, "2026-01-13": 4, "2026-01-14": 5, "2026-01-16": 7, "2026-01-17": 8, "2026-01-18": 9, "2026-01-19": 10, "2026-01-21": 2, "2026-01-22": 3, "2026-01-23": 4, "2026-01-24": 5, "2026-02-01": 3, "2026-02-02": 5, "2026-02-03": 7, "2026-02-04": 9, "2026-02-06": 3, "2026-02-07": 5, "2026-02-08": 7, "2026-02-09": 9, "2026-02-11": 3, "2026-02-12": 5, "2026-02-13": 7, "2026-02-14": 9, "2026-02-16": 3, "2026-02-17": 5, "2026-02-18": 7, "2026-02-19": 9, "2026-02-21": 3, "2026-02-22": 5, "2026-02-23": 7, "2026-02-24": 9, "2026-03-01": 4, "2026-03-02": 7, "2026-03-03": 10, "2026-03-04": 3, "2026-03-06": 9, "2026-03-07": 2, "2026-03-08": 5, "2026-03-09": 8, "2026-03-11": 4, "2026-03-12": 7, "2026-03-13": 10, "2026-03-14": 3, "2026-03-16": 9, "2026-03-17": 2, "2026-03-18": 5, "2026-03-19": 8, "2026-03-21": 4, "2026-03-22": 7, "2026-03-23": 10, "2026-03-24": 3, "2026-04-01": 5, "2026-04-02": 9, "2026-04-03": 3, "2026-04-04": 7, "2026-04-06": 5, "2026-04-07": 9, "2026-04-08": 3, "2026-04-09": 7, "2026-04-11": 5, "2026-04-12": 9, "2026-04-13": 3, "2026-04-14": 7, "2026-04-16": 5, "2026-04-17": 9, "2026-04-18": 3, "2026-04-19": 7, "2026-04-21": 5, "2026-04-22": 9, "2026-04-23": 3, "2026-04-24": 7, "2026-06-01": 7, "2026-06-02": 3, "2026-06-03": 9, "2026-06-04": 5, "2026-06-06": 7, "2026-06-07": 3, "2026-06-08": 9, "2026-06-09": 5, "2026-06-11": 7, "2026-06-12": 3, "2026-06-13": 9, "2026-06-14": 5, "2026-06-16": 7, "2026-06-17": 3, "2026-06-18": 9, "2026-06-19": 5, "2026-06-21": 7, "2026-06-22": 3, "2026-06-23": 9, "2026-06-24": 5, "2026-07-01": 8, "2026-07-02": 5, "2026-07-03": 2, "2026-07-04": 9, "2026-07-06": 3, "2026-07-07": 10, "2026-07-08": 7, "2026-07-09": 4, "2026-07-11": 8, "2026-07-12": 5, "2026-07-13": 2, "2026-07-14": 9, "2026-07-16": 3, "2026-07-17": 10, "2026-07-18": 7, "2026-07-19": 4, "2026-07-21": 8, "2026-07-22": 5, "2026-07-23": 2, "2026-07-24": 9, "2026-08-01": 9, "2026-08-02": 7, "2026-08-03": 5, "2026-08-04": 3, "2026-08-06": 9, "2026-08-07": 7, "2026-08-08": 5, "2026-08-09": 3, "2026-08-11": 9, "2026-08-12": 7, "2026-08-13": 5, "2026-08-14": 3, "2026-08-16": 9, "2026-08-17": 7, "2026-08-18": 5, "2026-08-19": 3, "2026-08-21": 9, "2026-08-22": 7, "2026-08-23": 5, "2026-08-24": 3, "2026-09-01": 10, "2026-09-02": 9, "2026-09-03": 8, "2026-09-04": 7, "2026-09-06": 5, "2026-09-07": 4, "2026-09-08": 3, "2026-09-09": 2, "2026-09-11": 10, "2026-09-12": 9, "2026-09-13": 8, "2026-09-14": 7, "2026-09-16": 5, "2026-09-17": 4, "2026-09-18": 3, "2026-09-19": 2, "2026-09-21": 10, "2026-09-22": 9, "2026-09-23": 8, "2026-09-24": 7, "2026-11-01": 2, "2026-11-02": 3, "2026-11-03": 4, "2026-11-04": 5, "2026-11-06": 7, "2026-11-07": 8, "2026-11-08": 9, "2026-11-09": 10, "2026-11-11": 2, "2026-11-12": 3, "2026-11-13": 4, "2026-11-14": 5, "2026-11-16": 7, "2026-11-17": 8, "2026-11-18": 9, "2026-11-19": 10, "2026-11-21": 2, "2026-11-22": 3, "2026-11-23": 4, "2026-11-24": 5, "2026-12-01": 3, "2026-12-02": 5, "2026-12-03": 7, "2026-12-04": 9, "2026-12-06": 3, "2026-12-07": 5, "2026-12-08": 7, "2026-12-09": 9, "2026-12-11": 3, "2026-12-12": 5, "2026-12-13": 7, "2026-12-14": 9, "2026-12-16": 3, "2026-12-17": 5, "2026-12-18": 7, "2026-12-19": 9, "2026-12-21": 3, "2026-12-22": 5, "2026-12-23": 7, "2026-12-24": 9}, "activity": ["2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04", "2026-01-06", "2026-01-07", "2026-01-08", "2026-01-09", "2026-01-11", "2026-01-12", "2026-01-13", "2026-01-14", "2026-01-16", "2026-01-17", "2026-01-18", "2026-01-19", "2026-01-21", "2026-01-22", "2026-01-23", "2026-01-24", "2026-02-01", "2026-02-02", "2026-02-03", "2026-02-04", "2026-02-06", "2026-02-07", "2026-02-08", "2026-02-09", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-14", "2026-02-16", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-21", "2026-02-22", "2026-02-23", "2026-02-24", "2026-03-01", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-06", "2026-03-07", "2026-03-08", "2026-03-09", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-14", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-21", "2026-03-22", "2026-03-23", "2026-03-24"], "matchingProjects": 0, "sharedDays": 60, "streak": 4}, "extras": [["MCP · github", 84], ["Skill · review", 32]], "timing": {"peak": 3, "total": 9700, "elapsed": 4800, "overlap": 3000, "when": "01.03 в 11:15", "lanes": [[-900, 3900], [-300, 2700], [0, 1900]]}, "persona": {"id": "marathon", "emoji": "🐧", "title": "Марафонец", "score": 0.8, "about": "Почти каждый день с агентом. Без выходных."}, "personas": [{"id": "dj", "emoji": "🎧", "title": "Диджей панелей", "score": 0.714, "about": "Переключаешь агентов и инструменты, как треки."}], "badges": [{"id": "commits", "emoji": "🌱", "title": "Коммиты", "value": 826, "levels": [1, 100, 1000], "level": 2, "goal": 1000, "about": "Коммиты"}, {"id": "merged", "emoji": "🚀", "title": "Принятые PR", "value": 117, "levels": [1, 10, 100], "level": 3, "goal": 100, "about": "Принятые PR"}, {"id": "reviewed", "emoji": "👀", "title": "Ревью чужих PR", "value": 71, "levels": [1, 10, 100], "level": 2, "goal": 100, "about": "Ревью чужих PR"}, {"id": "stars", "emoji": "⭐", "title": "Звёзды проектам", "value": 38, "levels": [1, 10, 100], "level": 2, "goal": 100, "about": "Звёзды проектам"}, {"id": "night", "emoji": "🌙", "title": "Ночная смена", "value": 26, "levels": [50, 150, 400], "level": 0, "goal": 50, "about": "События после 23:00"}, {"id": "early", "emoji": "🌞", "title": "Ранний старт", "value": 24, "levels": [30, 80, 200], "level": 0, "goal": 30, "about": "События до 9:00"}, {"id": "streak", "emoji": "🔥", "title": "Серия", "value": 4, "levels": [7, 30, 90], "level": 0, "goal": 7, "about": "Дней подряд"}, {"id": "chronicler", "emoji": "📜", "title": "Летописец", "value": 360, "levels": [100, 1000, 4000], "level": 1, "goal": 1000, "about": "Ходы с агентами"}, {"id": "orchestrator", "emoji": "🎮", "title": "Оркестратор", "value": 21, "levels": [100, 800, 3000], "level": 0, "goal": 100, "about": "Субагенты"}, {"id": "dj", "emoji": "🎧", "title": "Диджей панелей", "value": 2, "levels": [2, 3, 4], "level": 1, "goal": 3, "about": "Агентов сразу"}, {"id": "reader", "emoji": "📚", "title": "Читатель", "value": 639, "levels": [1000, 10000, 30000], "level": 0, "goal": 1000, "about": "Вызовы read"}, {"id": "terminal", "emoji": "💻", "title": "Терминал", "value": 534, "levels": [500, 5000, 15000], "level": 1, "goal": 5000, "about": "Вызовы bash"}, {"id": "explorer", "emoji": "🔍", "title": "Следопыт", "value": 0, "levels": [300, 3000, 10000], "level": 0, "goal": 300, "about": "Поиски"}, {"id": "editor", "emoji": "✍️", "title": "Редактор", "value": 330, "levels": [500, 5000, 12000], "level": 0, "goal": 500, "about": "Правки"}, {"id": "millionaire", "emoji": "🪙", "title": "Токен-миллионер", "value": 6945000, "levels": [1000000000.0, 10000000000.0, 40000000000.0], "level": 0, "goal": 1000000000.0, "about": "Токены"}], "stars": 12, "shareUrl": null, "shareText": "Мой 2026 на GitHub\nКоммиты — 826\nПринято PR — 117\nРевью — 127\nСессии с агентами — 198"}; window.WRAPPED_LIVE = false;</script>
+  <script>
+(function () {
+  'use strict';
+
+  const LIVE = Boolean(window.WRAPPED_LIVE);
+  let D = window.WRAPPED || (LIVE ? null : {});
+  let status = null;
+  let offline = false;
+  const nf = new Intl.NumberFormat('ru-RU');
+  const fmt = (n) => nf.format(Math.round(n || 0));
+  const MONTHS = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+  const MONTHS_FULL = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
+  const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  const MONTHS_IN = ['январе', 'феврале', 'марте', 'апреле', 'мае', 'июне', 'июле', 'августе', 'сентябре', 'октябре', 'ноябре', 'декабре'];
+  const LIGHTS = ['#ff5a6e', '#f6c453', '#5be0a3', '#8fd3ff', '#c792ff'];
+
+  function plural(n, one, few, many) {
+    const a = Math.abs(n) % 100;
+    const b = a % 10;
+    if (a > 10 && a < 20) return many;
+    if (b > 1 && b < 5) return few;
+    if (b === 1) return one;
+    return many;
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  const compact = new Intl.NumberFormat('ru-RU', { notation: 'compact', maximumFractionDigits: 1 });
+  const num = n => !Number.isFinite(n) ? '—' : n >= 1e6 ? compact.format(n) : nf.format(n);
+  const usd = n => (n > 0 && n < 100 ? (Math.round(n * 100) / 100).toLocaleString('ru-RU') : num(Math.round(n))) + ' $';
+  const date = s => /^\d{4}-\d\d-\d\d$/.test(s) ? Number(s.slice(8)) + ' ' + MONTHS_GEN[Number(s.slice(5, 7)) - 1] : '';
+  const totals = () => D.totals || {};
+  const agents = () => Object.values(D.agents || {}).filter(a => a.present);
+  const sources = () => D.coverage?.sources || [];
+  const badges = () => (D.badges || []).slice(0, 15);
+  const stats = () => {
+    const t = totals();
+    return [['Сессии', t.sessions], ['Дни вместе', t.activeDays], ['Твои ходы', t.turns], ['Файлы', t.files], ['Токены', t.tokens?.total], ['Субагенты', D.auto?.subagents]];
+  };
+  const gh = () => D?.github || {};
+  function postcardStats() {
+    const g = gh(), t = totals();
+    const pairs = [['Коммиты',g.commits],['Принято PR',g.merged],['Чужие PR с ревью',g.reviewed],
+      ['Дни на GitHub',g.days && Object.keys(g.days).length],['Сессии с агентами',t.sessions || null],
+      ['Токены',t.tokens?.total || null],['Звёзды проектам',g.stars],['Открыто задач',g.issues]];
+    return pairs.filter(([,v])=>v != null).slice(0,6).map(([k,v])=>[k,num(v)]);
+  }
+  const tiles = pairs => '<div class="metrics">' + pairs.filter(([,v]) => v != null).map(([k,v]) =>
+    '<div><strong>' + esc(typeof v === 'number' ? num(v) : v) + '</strong><small>' + esc(k) + '</small></div>').join('') + '</div>';
+  const hero = value => '<div class="headline">' + esc(value) + '</div>';
+  const note = value => '<p class="subtitle">' + esc(value) + '</p>';
+  const panel = (k,title,body) => '<div class="kicker">' + esc(k) + '</div><h1 class="title">' + esc(title) + '</h1><section class="scene">' + body + '</section>';
+  const stories = [];
+  const PACE = Number(new URLSearchParams(location.search).get('pace')) || 1.5;
+  const add = (id, seconds, available, render) => stories.push({id, duration: seconds * PACE * 1000, available, render});
+  const early = () => LIVE && !finished();
+  const dayEntries = () => Object.entries(D.days || {}).filter(([d]) => d.startsWith(D.year + '-') && date(d));
+  function peakDay(key) {
+    const top = D.days?.topDay;
+    if (top?.[key] > 0 && date(top.date)) return [top.date,top];
+    return dayEntries().filter(([,v]) => v?.[key] > 0).sort((a,b) => b[1][key] - a[1][key])[0];
+  }
+  function chart(values, labels, description, missing) {
+    const max = Math.max(1,...values);
+    return '<div class="plot" role="img" aria-label="' + esc(description + '. ' + values.map((v,i) => labels[i] + ': ' + (missing && !v ? 'нет данных' : num(v))).join(', ')) + '">' +
+      values.map((v,i) => '<div class="column"><i class="' + (missing && !v ? 'absent' : '') + '" style="height:' + (v/max*100) + '%"></i><small>' + (values.length === 12 || i % 4 === 0 ? labels[i] : '') + '</small></div>').join('') + '</div>';
+  }
+  const countDays = () => Object.keys(gh().days || {}).length;
+  function duration(seconds) {
+    if (seconds < 60) return Math.round(seconds)+' с';
+    if (seconds < 3600) return Math.round(seconds/60)+' мин';
+    if (seconds < 86400) return (seconds/3600).toFixed(1)+' ч';
+    return Math.floor(seconds/86400)+' дн.';
+  }
+  const rank = rows => rows.map(([name,value]) => '<div class="ranking"><strong>'+esc(name)+'</strong> · '+num(value)+'</div>').join('');
+  add('intro', 6, () => true, () => panel('GitHub · '+D.year, (D.name || 'Привет')+', вот твой год',
+    hero(D.year)+note(gh().joined ? 'На GitHub с '+gh().joined.slice(0,4)+' года' : '')+
+    note(D.partial ? 'Часть источников недоступна' : '')));
+  add('overview', 8, () => gh().commits != null, () => panel('Вклад в проекты','Что успел за год',
+    tiles([['Коммиты',gh().commits],['Репозитории с коммитами',gh().repos],['Открыто PR',gh().opened],['Ревью',gh().reviews]])+
+    note(gh().restricted ? 'Часть активности скрыта настройками доступа.' : 'По данным профиля GitHub')));
+  add('calendar', 9, () => countDays(), () => {
+    const days = gh().days;
+    const rows = MONTHS.map((m,i) => '<div><small>'+m+'</small>'+Array.from({length:new Date(Date.UTC(D.year,i+1,0)).getUTCDate()},(_,j)=>{
+      const day = [D.year,String(i+1).padStart(2,'0'),String(j+1).padStart(2,'0')].join('-');
+      return '<i title="'+day+' · '+(days[day]||0)+'" class="'+(days[day]?'lit':'')+'"></i>';
+    }).join('')+'</div>');
+    return panel('Календарь GitHub', countDays()+' '+plural(countDays(),'день','дня','дней')+' с вкладом в проекты',
+      '<div class="lights">'+rows.join('')+'</div>'+note('Самая длинная серия — '+gh().streak+' дн.'));
+  });
+  add('months', 8, () => countDays(), () => {
+    const v = MONTHS.map((_,i)=>Object.entries(gh().days).reduce((sum,[day,n])=>sum+(Number(day.slice(5,7))===i+1?n:0),0));
+    return panel('По месяцам','Больше всего событий в '+MONTHS_IN[v.indexOf(Math.max(...v))],chart(v,MONTHS,'Вклад в проекты по месяцам',false)+note('За месяц — '+num(Math.max(...v))));
+  });
+  add('', 8, () => gh().projects?.length, () => panel('Репозитории','Куда ты возвращался',rank(gh().projects)+note('Дни с открытием PR или задачи, своим слиянием или ревью')));
+  add('stars', 8, () => gh().stars || gh().received, () => panel('Звёзды',gh().starDays != null ? 'Сначала звезда. Через '+gh().starDays+' дн. — твой PR' : 'Какие проекты заметили',
+    tiles([['Поставил',gh().stars],['Получили твои проекты',gh().received]]) + note('Звёзды за год, которые остались на месте. Полученные — без форков.')));
+  add('pulls', 8, () => gh().opened || gh().merged || gh().discarded, () => panel('Pull requests','Принято твоих PR за год',
+    hero(num(gh().merged))+tiles([['Открыл',gh().opened],['Из них открыты сейчас',gh().openNow],['Закрыты без слияния',gh().discarded],['Влил сам',gh().selfMerged],['Влил сам без ревью людей',gh().solo]])));
+  add('', 8, () => gh().merged, () => panel('Изменения','А сколько ты удалил?',
+    hero('−'+num(gh().removed))+tiles([['Добавлено строк',gh().added],['Файлов в диффах',gh().files]])+note(gh().removedMost?'Один PR уменьшил проект на '+num(gh().removedMost)+' строк':'Итоги по принятым PR')));
+  add('languages', 8, () => gh().languages?.length, () => panel('Языки','На чём ты писал',rank(gh().languages)+note('По расширениям файлов в принятых PR. Один файл может встретиться в нескольких PR.')));
+  add('', 8, () => gh().fast != null, () => panel('Скорость','Самый быстрый PR приняли за '+duration(gh().fast),
+    tiles([['Медиана',duration(gh().median)],['Самый долгий',duration(gh().slow)],['До ревью, медиана',gh().firstReview == null ? null : duration(gh().firstReview)]])+
+    note(gh().slow>=86400 ? 'Дольше всех ждал PR от '+gh().span[0]+'. Влили '+gh().span[1]+'.' : 'От открытия до слияния')));
+  add('hours', 8, () => gh().hours?.some(Boolean), () => panel('На часах','Чаще всего — в '+gh().hours.indexOf(Math.max(...gh().hours))+':00',
+    chart(gh().hours,gh().hours.map((_,i)=>String(i)),'Открытие PR и задач, ревью, свои слияния',false)+
+    note('PR после 18:00 по пятницам — '+gh().friday+' · ночью до 6:00 — '+gh().night+' · принято в выходные — '+gh().weekend)));
+  add('incoming', 8, () => gh().incoming?.length, () => panel('Твои PR','Кто чаще всех смотрел твой код',rank(gh().incoming)+note('По числу разных PR с ревью за год')));
+  add('outgoing', 8, () => gh().reviewed, () => panel('Твои ревью','А чей код чаще смотрел ты?',rank(gh().outgoing)+tiles([['Разных PR',gh().reviewed],['Одобрений',gh().approvals]])));
+  add('mutual', 8, () => gh().mutual?.length, () => {
+    const [person,received,given] = gh().mutual[0];
+    return panel('Встречные ревью','Вы с '+person+' сработались',tiles([['Твоих PR посмотрели',received],['Ты посмотрел',given]]));
+  });
+  add('comments', 8, () => gh().longestThread > 1, () => panel('Обсуждения','В одной ветке под кодом',hero(num(gh().longestThread))+note('Всего комментариев к коду в принятых PR — '+num(gh().comments))));
+  add('issues', 8, () => gh().issues || gh().closed || gh().linked, () => panel('GitHub Issues','Свои задачи ты тоже закрывал?',
+    tiles([['Создал',gh().issues],['Закрыл сам',gh().closed],['Закрылись твоими PR',gh().linked]])+note('Закрытия собственных задач за год. Категории могут пересекаться.')));
+  add('firstReview', 8, () => gh().decisions, () => panel('Первое решение','С первого раза',hero(gh().firstApproved+' из '+gh().decisions)+note('Принятые PR, где первым решением человека было одобрение.')));
+  add('', 8, () => gh().ai, () => panel('Соавторы','В этих PR отметился ИИ',hero(gh().ai+' из '+gh().merged)+note('По подписям в описаниях принятых PR и сообщениях коммитов.')));
+  const timeline = () => sources().filter(s=>s.present);
+  add('timeline', 8, () => timeline().some(s => s.present), () => panel('Хроника','Когда вы встретились', '<ol class="timeline">' + timeline().map(s =>
+    '<li><strong>' + esc(s.label) + '</strong><small>' + esc(s.present ? [date(s.first),date(s.last)].filter(Boolean).join(' — ') || 'Дата неизвестна' : 'Нет данных') + '</small></li>').join('') + '</ol>'));
+  const mergedScale = () => totals().sessions < 3 && totals().tokens?.total > 0;
+  add('', 7.5, () => totals().sessions && !mergedScale(), () => panel('Масштаб','Сколько раз ты звал агента',hero(num(totals().sessions)) + note(plural(totals().sessions,'сессия','сессии','сессий')) + tiles(stats().slice(1,4))));
+  add('', 8, () => totals().tokens?.total > 0, () => {
+    const t = totals().tokens;
+    return panel('Токен-буран','Через контекст пролетело',hero(num(t.total)) + note('токенов') + tiles([['Вход',t.input],['Выход',t.output],['Чтение кэша',t.cacheRead ?? t.cache_read],['Запись кэша',t.cacheWrite ?? t.cache_write]]) + (mergedScale() ? tiles(stats().slice(0,4)) : ''));
+  });
+  add('', 8, () => totals().cost?.estimated > 0 || totals().cost?.logged > 0 || peakDay('cost') || peakDay('tokens'), () => {
+    const c = totals().cost || {};
+    const expensive = peakDay('cost'), heavy = peakDay('tokens');
+    return panel('Стоимость','Во что обошлись разговоры', (c.estimated != null ? hero('≈ ' + usd(c.estimated)) + note(c.priced != null && Math.abs(c.priced-c.estimated) > 1 ? 'Факт + оценка по прайсу' : 'Оценка по прайсу моделей') : '') +
+      (c.logged != null ? tiles([['По журналам',usd(c.logged)]]) : '') + (c.coverage != null && c.coverage < 0.95 ? note('Цены покрывают ' + Math.round(c.coverage*100) + '% токенов') : '') + (expensive ? note('Самый дорогой день — ' + date(expensive[0]) + ', ' + usd(expensive[1].cost)) : heavy ? note('Больше всего токенов — ' + date(heavy[0])) : note('В журналах нет стоимости по дням.')));
+  });
+  add('agentMonths', 8.5, () => D.months?.filter(m => m.sessions > 0).length >= 2, () => {
+    const v = MONTHS.map((_,i) => D.months.find(m => m.month === i+1)?.sessions || 0);
+    const i = v.indexOf(Math.max(...v));
+    return panel('Год по месяцам','Твой год в 12 столбиках',chart(v,MONTHS,'Сессии по месяцам',true) + note('Больше всего сессий в ' + MONTHS_IN[i] + ' — ' + num(v[i])) + note('Пунктир — месяцы без данных.'));
+  });
+  add('agentDays', 9, () => dayEntries().some(([,v]) => typeof v === 'number' ? v > 0 : v?.turns || v?.tools || v?.sessions || v?.tokens), () => {
+    const rows = MONTHS.map((m,i) => {
+      const length = new Date(Date.UTC(D.year,i+1,0)).getUTCDate();
+      return '<div><small>' + m + '</small>' + Array.from({length},(_,j) => {
+        const d = D.days[[D.year,String(i+1).padStart(2,'0'),String(j+1).padStart(2,'0')].join('-')];
+        return '<i class="' + ((typeof d === 'number' ? d : d?.turns || d?.tools || d?.sessions || d?.tokens) > 0 ? 'lit' : '') + '"></i>';
+      }).join('') + '</div>';
+    }).join('');
+    return panel('Гирлянда года','Каждый огонёк — день вместе','<div class="lights" role="img" aria-label="Дни активности по месяцам">' + rows + '</div>' + tiles([['Дни вместе',totals().activeDays],['Дней подряд',totals().streak]]));
+  });
+  add('agentHours', 8.5, () => D.hours?.some(v => v > 0), () => {
+    const v = Array.from({length:24},(_,i) => D.hours[i] || 0);
+    const h = v.indexOf(Math.max(...v));
+    return panel('Твой почерк',h < 5 || h >= 22 ? 'Сегодня ты сова' : h < 10 ? 'Привет, жаворонок!' : 'Днём ты в своей стихии',chart(v,v.map((_,i) => String(i)),'События по часам',false) + note('Пик активности — ' + h + ':00') + tiles([['Субагенты',D.auto?.subagents]]));
+  });
+  add('agentTools', 8, () => D.tools?.some(t => t.count > 0), () => panel('Инструменты','Что было под рукой','<div class="tool-grid">' + tiles(D.tools.filter(t => t.count > 0).slice(0,8).map(t => [t.name,t.count])) + '</div>' + tiles([['Ошибки инструментов',D.toolErrors ?? totals().toolErrors]])));
+  let modelOrder = 'tokens';
+  add('', 9, () => D.models?.some(m => m.tokens > 0 || m.cost > 0), () => {
+    const hasTokens = D.models.some(m => m.tokens > 0);
+    const hasCost = D.models.some(m => m.cost > 0);
+    const key = hasTokens && (!hasCost || modelOrder === 'tokens') ? 'tokens' : 'cost';
+    const switchOrder = hasTokens && hasCost ? '<button class="sort-models" data-action="model-order">' +
+      (key === 'tokens' ? 'Показать по стоимости' : 'Показать по токенам') + '</button>' : '';
+    const models = D.models.filter(m => m[key] > 0).sort((a,b) => b[key]-a[key]);
+    const sum = models.reduce((n,m) => n+m[key],0);
+    return panel('Модели','Кто думал с тобой',models.slice(0,5).map(m => {
+      const pct = 100*m[key]/sum;
+      return '<div class="ranking"><strong>' + esc(m.id) + '</strong><small>' + num(key === 'tokens' ? m.tokens : m.cost) + (key === 'tokens' ? ' ток.' : ' $') + (key === 'tokens' && m.cost != null ? ' · ' + usd(m.cost) : '') + ' · ' + num(Math.round(pct*10)/10) + '%</small><i style="width:' + pct + '%"></i></div>';
+    }).join('') + switchOrder);
+  });
+  add('', 9, () => agents().length, () => {
+    const cast = agents().sort((a,b) => (b.turns || 0)-(a.turns || 0));
+    const sum = cast.reduce((n,a) => n+(a.turns || 0),0);
+    return panel('Каст года',cast.length === 1 ? 'Твой соло-герой' : 'Кто был рядом',tiles(cast.map(a => [a.turns == null || !sum ? 'Доля ходов неизвестна' : num(Math.round(1000*a.turns/sum)/10) + '% ходов',a.emoji + ' ' + a.label])));
+  });
+  add('', 8, () => D.longestBreak >= 7 || D.phrases?.length, () => panel('Из переписки',
+    D.longestBreak >= 7 ? 'Через '+D.longestBreak+' дн. ты вернулся в тот же чат' : 'Коротко и по делу',
+    rank(D.phrases || []) + note('Считаем целые сообщения из короткого словаря.')));
+  add('', 9, () => D.timing?.total, () => {
+    const t = D.timing;
+    const start = Math.min(...t.lanes.map(v=>v[0])), end = Math.max(...t.lanes.map(v=>v[1]));
+    const lines = t.lanes.map(([a,b])=>'<i style="margin-left:'+100*(a-start)/(end-start)+'%;width:'+100*(b-a)/(end-start)+'%"></i>').join('');
+    return panel('Основные чаты Codex', t.when+' · одновременно открытых ходов — '+t.peak,
+      '<div class="lanes">'+lines+'</div>'+tiles([['Суммарно',duration(t.total)],['Хотя бы один',duration(t.elapsed)],['Два и больше',duration(t.overlap)]])+note('Включая ожидание внутри хода. Показано до восьми запусков.'));
+  });
+  add('', 8, () => D.extras?.length, () => panel('MCP и скиллы','Что вызывали агенты',rank(D.extras)+note('Чтение инструкции считается отдельно от запуска скилла.')));
+  add('', 8, () => gh().sharedDays, () => panel('В один день','И GitHub, и агенты',hero(num(gh().sharedDays))+note('Дни с запросами агентам и событиями GitHub.')+note('Общих репозиториев за год — '+gh().matchingProjects)));
+  add('', 8, () => ['sessions','subagents','calls'].some(k => D.auto?.[k] > 0), () => panel('Агенты без тебя','Пока ты занимался своим',note('Автоматизации и субагенты — без твоего участия.') + tiles([['Автосессии',D.auto.sessions],['Субагенты',D.auto.subagents],['Вызовы модели',D.auto.calls]].filter(([,v]) => v != null && v !== 0))));
+  add('', 12, () => badges().length, () => panel('Значки года',badges().reduce((n,b) => n+b.level,0) + ' звёзд из ' + badges().length*3,'<div class="badges">' + badges().map((b,i) =>
+    '<button class="badge ' + (b.level ? '' : 'locked') + '" data-badge="' + i + '"><span class="b-emoji">' + esc(b.emoji) + '</span><span class="b-title">' + esc(b.title) + '</span><span class="b-stars">' + '★'.repeat(b.level) + '☆'.repeat(3-b.level) + '</span></button>').join('') + '</div>'));
+  add('', 10, () => D.persona?.title, () => {
+    const p = D.persona, others = (D.personas || []).filter(a => a.id !== p.id).sort((a,b) => b.score-a.score).slice(0,3);
+    return panel('Твой персонаж',p.title,hero(p.emoji) + note(p.about) + (others.length ? note('Ещё в тебе живут') + tiles(others.map(a => [a.title,a.emoji])) : ''));
+  });
+  add('', 15, () => true, () => panel('Мой ' + D.year + ' на GitHub',D.name || 'Твоя открытка',('<div class="metrics postcard-metrics">' + postcardStats().map(([k,v]) => '<div><strong>' + esc(v) + '</strong><small>' + esc(k) + '</small></div>').join('') + '</div>') + '<div class="stamp-strip">' + badges().map(b => '<span title="' + esc(b.title) + '">' + esc(b.emoji) + '</span>').join('') + '</div><button class="btn" data-action="open-sheet">Поделиться открыткой</button><button class="link-btn" data-action="restart">Посмотреть ещё раз</button>'));
+  // ---------- движок ----------
+  let tip = null;
+  let tipFor = null;
+  let pausedBeforeTip = false;
+  const phone = document.getElementById('phone');
+  const storyEl = document.getElementById('story');
+  const progressEl = document.getElementById('progress');
+
+  progressEl.innerHTML = stories.map(() => '<div class="bar"><div class="fill"></div></div>').join('');
+  const bars = Array.from(progressEl.querySelectorAll('.bar'));
+  const fills = Array.from(progressEl.querySelectorAll('.fill'));
+  const defaultBg = getComputedStyle(phone).backgroundImage;
+  const PROGRESS_BG = 'radial-gradient(120% 80% at 50% 0%, #1d3270, #0b1530 60%, #070d20)';
+
+  const params = new URLSearchParams(location.search);
+  const hold = params.has('hold');
+  let current = 0;
+  let elapsed = 0;
+  let last = 0;
+  let paused = false;
+  let mode = 'stories';
+  let progressHtml = '';
+
+  const finished = () => !LIVE || Boolean(status?.finished);
+  let selectedData, visible;
+  function selected() {
+    if (selectedData === D) return visible;
+    selectedData = D;
+    if (gh().reviewed && mode !== 'stories') {
+      const order = ['intro','overview','calendar','pulls','incoming','outgoing','mutual'];
+      const priority = story => order.includes(story.id) ? order.indexOf(story.id) : order.length;
+      stories.sort((a,b)=>priority(a)-priority(b));
+    }
+    const available = stories.map((story,i)=>story.available() ? i : -1).filter(i=>i >= 0);
+    const chosen = new Set(available);
+    const optional = gh().reviewed
+      ? ['agentMonths','agentDays','agentHours','timeline','agentTools','hours','months','stars','languages','issues']
+      : ['agentMonths','agentDays','agentHours','timeline','agentTools','hours','mutual','firstReview','comments','incoming'];
+    for (const id of optional) {
+      if (chosen.size <= 26) break;
+      chosen.delete(stories.findIndex(story=>story.id===id));
+    }
+    visible = [...chosen];
+    return visible;
+  }
+  function isReady(i) {
+    if (!D || !stories[i]) return false;
+    if (LIVE && !finished() && i >= stories.length-3) return false;
+    if (finished()) return selected().includes(i);
+    return Boolean(stories[i].available());
+  }
+
+  function nextReady(from, dir) {
+    for (let i = from; i >= 0 && i < stories.length; i += dir) if (isReady(i)) return i;
+    return -1;
+  }
+
+  const readyCount = () => stories.filter((_, i) => isReady(i)).length;
+
+  // ---------- место в сторис переживает обновление страницы ----------
+  const spotKey = () => (status ? `gh-wrapped:${status.login}:${status.year}` : D ? `gh-wrapped:${D.login}:${D.year}` : null);
+
+  function saveSpot() {
+    if ((LIVE && !status) || !spotKey()) return;
+    try {
+      localStorage.setItem(spotKey(), JSON.stringify({ mode, story: current }));
+    } catch (error) { /* хранилище недоступно — просто не запоминаем */ }
+  }
+
+  function loadSpot() {
+    try {
+      return spotKey() ? JSON.parse(localStorage.getItem(spotKey()) || 'null') : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function show(index) {
+    const start = Math.max(0, Math.min(stories.length - 1, index));
+    const forward = nextReady(start, 1);
+    const target = forward >= 0 ? forward : nextReady(start, -1);
+    if (target < 0) {
+      showProgress();
+      return;
+    }
+    mode = 'stories';
+    phone.classList.remove('collecting');
+    current = target;
+    elapsed = 0;
+    const story = stories[current];
+    phone.style.background = story.bg || defaultBg;
+    hideTip();
+    storyEl.innerHTML = story.render();
+    const position = stories.slice(0,current+1).filter((_,i)=>isReady(i)).length;
+    document.getElementById('announcement').textContent = 'Экран ' + position + ' из ' + readyCount() + '. ' + storyEl.querySelector('h1').textContent;
+    phone.classList.toggle('empty-year', !postcardStats().length);
+    markBars();
+    fills.forEach((f, i) => { f.style.width = i < current ? '100%' : '0%'; });
+
+    if (current === stories.length - 1) cardBlob();
+    saveSpot();
+  }
+
+  function go(dir) {
+    if (mode === 'progress') {
+      if (dir > 0 && readyCount()) watch();
+      return;
+    }
+    const target = nextReady(current + dir, dir);
+    if (target >= 0) show(target);
+    else if (dir > 0 && !finished()) showProgress();
+  }
+
+  function watch() {
+    show(isReady(current) && current < stories.length - 1 ? current : 0);
+  }
+
+  // ---------- экран сбора ----------
+  function humanEta(seconds) {
+    const minutes = Math.round(seconds / 60);
+    if (minutes < 1) return 'меньше минуты';
+    if (minutes < 60) return `${minutes} мин`;
+    return `${Math.floor(minutes / 60)} ч ${minutes % 60} мин`;
+  }
+
+  function stageRow(st) {
+    const markers = {pending:'○', running:'…', done:'✓', failed:'×', skipped:'—'};
+    return `<li class="st"><span class="grow"><span class="st-title">${esc(st.label || st.title)}</span><span class="st-note">${esc(st.note)}</span></span><span class="num">${markers[st.state] || '○'}</span></li>`;
+
+  }
+
+  function renderProgress() {
+    if (!status) {
+      return `
+      <div class="spacer"></div>
+      <div class="center" style="display:flex;flex-direction:column">
+        <div class="emoji-hero bounce">🎄</div>
+        <div class="subtitle" style="margin-top:12px">${offline ? 'Сборщик не отвечает. Запусти его снова — продолжит с того же места.' : 'Подключаюсь к сборщику…'}</div>
+      </div>
+      <div class="spacer"></div>`;
+    }
+    const s = status;
+    const ready = readyCount();
+    const pct = Math.floor(s.percent * 100);
+    let eta = 'считаю, сколько осталось…';
+    if (s.finished) eta = 'всё собрано';
+    else if (s.etaSeconds != null) eta = `осталось ≈ ${humanEta(s.etaSeconds)}${s.measured ? '' : ' (прикидка)'}`;
+    const bulbs = stories.map((_, i) => `<span class="bulb ${isReady(i) ? 'on' : ''}" style="--c:${LIGHTS[i % LIGHTS.length]}"></span>`).join('');
+    let warn = '';
+    if (offline) {
+      warn = `<div class="card warn"><div class="label">Сборщик остановлен</div><div class="note">Запусти его снова — продолжит с того же места:</div><code>${esc(s.command || "python3 wrapped.py")}</code></div>`;
+    } else if (s.error) {
+      warn = `<div class="card warn"><div class="note">${esc(s.error)}</div></div>`;
+    }
+    let button = 'Скоро можно будет смотреть';
+    if (s.finished) button = 'Смотреть итоги';
+    else if (ready) button = `Смотреть, что готово (${ready})`;
+    return `
+      <div class="kicker">Итоги ${s.year}</div>
+      <div class="title">${s.finished ? 'Итоги готовы' : 'Собираю твой год'}</div>
+      <div class="collect-head"><div class="big gold">${pct}<small>%</small></div><div class="subtitle">${eta}</div></div>
+      <div class="bulbs" title="Экраны сторис: горят готовые">${bulbs}</div>
+      <div class="bulbs-note">Готово экранов: ${ready} из ${stories.length}</div>
+      <ul class="stages">${Object.values(s.stages || {}).map(stageRow).join('')}</ul>
+      ${warn}
+      <div class="spacer"></div>
+      <button class="btn" data-action="watch" ${ready ? '' : 'disabled'}>${button}</button>
+      <div class="footnote">Вкладку можно обновить или закрыть — сбор идёт в терминале. Остановишь скрипт — запусти снова, скачанное не пропадёт.</div>`;
+  }
+
+  function showProgress() {
+    const entering = mode !== 'progress';
+    mode = 'progress';
+    phone.classList.add('collecting');
+    phone.style.background = PROGRESS_BG;
+    progressHtml = renderProgress();
+    storyEl.innerHTML = progressHtml;
+    if (entering) {
+      storyEl.querySelectorAll(':scope > *').forEach((el, i) => {
+        el.classList.add('reveal');
+        el.style.animationDelay = `${i * 0.05}s`;
+      });
+    }
+    saveSpot();
+  }
+
+  function refreshProgress() {
+    if (mode !== 'progress') return;
+    const html = renderProgress();
+    if (html === progressHtml) return;
+    progressHtml = html;
+    storyEl.innerHTML = html;
+  }
+
+  // ---------- опрос сборщика ----------
+  const pill = LIVE ? document.createElement('button') : null;
+  if (pill) {
+    pill.className = 'collect-pill';
+    pill.dataset.action = 'progress';
+    phone.appendChild(pill);
+  }
+
+  async function pollOnce() {
+    try {
+      const response = await fetch('/api/status', { cache: 'no-store' });
+      const next = await response.json();
+      const changed = !status || next.dataVersion !== status.dataVersion;
+      offline = false;
+      if (changed && next.dataVersion > 0) {
+        await new Promise((resolve,reject) => {
+          const script = document.createElement('script');
+          script.onload = () => { script.remove(); resolve(); };
+          script.onerror = () => { script.remove(); reject(new Error('data.js')); };
+          script.src = 'data.js?v=' + encodeURIComponent(next.dataVersion);
+          document.head.appendChild(script);
+        });
+        D = window.WRAPPED;
+        blobPromise = null;
+      }
+      status = next;
+    } catch (error) {
+      offline = true;
+    }
+    markBars();
+    phone.classList.toggle('pending', !finished());
+    if (pill && status) pill.textContent = `⏳ Собираю · ${Math.floor(status.percent * 100)}%`;
+    refreshProgress();
+  }
+
+  async function pollLoop() {
+    await pollOnce();
+    setTimeout(pollLoop, status && status.finished && !offline ? 10000 : 1500);
+  }
+
+  function markBars() {
+    bars.forEach((bar, i) => bar.hidden = finished() && !isReady(i));
+  }
+
+  const SHARING = ['share', 'open-sheet', 'copy-text', 'download'];
+  const actions = {
+    share: () => { closeSheet(); return shareCard(); },
+    'open-sheet': () => openSheet(),
+    'close-sheet': () => closeSheet(),
+    'copy-text': () => { closeSheet(); return copyText(); },
+    download: () => { closeSheet(); downloadCard(); },
+    'model-order': () => {
+      modelOrder = modelOrder === 'tokens' ? 'cost' : 'tokens';
+      show(current);
+      storyEl.querySelector('.sort-models')?.focus();
+    },
+    restart: () => show(0),
+    watch: () => watch(),
+    progress: () => showProgress(),
+  };
+  phone.addEventListener('click', (e) => {
+    const button = e.target.closest('[data-action]');
+    if (!button) return;
+    if (button.id === 'sheet' && e.target.closest('[data-sheet]')) return;
+    e.stopPropagation();
+    if ((!D || early()) && SHARING.includes(button.dataset.action)) return;
+    const action = actions[button.dataset.action];
+    if (action) action();
+  });
+
+  function setPaused(value) {
+    paused = value;
+    phone.classList.toggle('paused', paused);
+  }
+
+  function tick(now) {
+    requestAnimationFrame(tick);
+    const dt = last ? Math.min(now - last, 250) : 0;
+    last = now;
+    if (paused || mode !== 'stories') return;
+    elapsed += dt;
+    const duration = stories[current].duration;
+    fills[current].style.width = `${Math.min(100, (elapsed / duration) * 100)}%`;
+    if (hold || elapsed < duration) return;
+    const next = nextReady(current + 1, 1);
+    try {
+      if (next >= 0) show(next);
+      else if (!finished()) showProgress();
+      else elapsed = duration;
+    } catch (error) {
+      console.error('экран не отрисовался, пропускаю', error);
+      if (next >= 0) current = next;
+      elapsed = duration;
+    }
+  }
+
+  let holdTimer = null;
+  let held = false;
+  const IGNORE_TAP = 'a, button, #sheet, .badge[data-badge], .badge-tip';
+  phone.addEventListener('pointerdown', (e) => {
+    if (mode === 'progress' || e.target.closest(IGNORE_TAP)) return;
+    if (tipFor) return;
+    held = false;
+    holdTimer = setTimeout(() => { held = true; setPaused(true); }, 220);
+  });
+  phone.addEventListener('pointerup', (e) => {
+    clearTimeout(holdTimer);
+    if (mode === 'progress' || e.target.closest(IGNORE_TAP)) return;
+    if (tipFor) { hideTip(); return; }
+    if (held) { setPaused(false); return; }
+    const rect = phone.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    if (x < 0.3 || x > 0.7) go(x < 0.3 ? -1 : 1);
+    else setPaused(!paused);
+  });
+  phone.addEventListener('pointerleave', () => { clearTimeout(holdTimer); if (held) setPaused(false); });
+  document.addEventListener('keydown', (e) => {
+    if (document.querySelector('#sheet.open') && e.key !== 'Escape') return;
+    if (e.key === ' ' && e.target.closest('button')) return;
+    if (e.key === 'ArrowRight') go(1);
+    else if (e.key === 'ArrowLeft') go(-1);
+    else if (e.key === ' ') { e.preventDefault(); setPaused(!paused); }
+    else if (e.key === 'Escape') { hideTip(); closeSheet(); }
+  });
+
+  document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
+
+  // ---------- подсказки к значкам: наведение мышью, тап на телефоне, фокус с клавиатуры ----------
+  tip = document.createElement('div');
+  tip.className = 'badge-tip';
+  tip.id = 'badge-hint';
+  tip.setAttribute('role', 'tooltip');
+  phone.appendChild(tip);
+
+  function badgeTipHtml(b) {
+    const levels = (b.levels || []).map((label, i) => `
+      <li class="${i < b.level ? 'got' : ''}"><span class="tip-stars">${'★'.repeat(i + 1)}</span><span>${esc(label)}</span></li>`).join('');
+    const now = 'У тебя: ' + num(b.value);
+    const next = b.level < 3 ? 'до следующей звезды — ' + num(Math.max(0, b.levels[b.level] - b.value)) : 'все три звезды';
+    return `
+      <div class="tip-head">${esc(b.emoji)} ${esc(b.title)}</div>
+      ${b.about ? `<div class="tip-about">${esc(b.about)}</div>` : ''}
+      ${levels ? `<ul class="tip-levels">${levels}</ul>` : ''}
+      <div class="tip-have">${now} · ${next}</div>`;
+  }
+
+  function showTip(tile) {
+    const b = (D.badges || [])[Number(tile.dataset.badge)];
+    if (!b) return;
+    if (!tipFor) pausedBeforeTip = paused;
+    if (tipFor) tipFor.classList.remove('active');
+    tipFor = tile;
+    tile.setAttribute('aria-describedby', tip.id);
+    tile.classList.add('active');
+    tip.innerHTML = badgeTipHtml(b);
+    tip.classList.add('on');
+    setPaused(true);
+    const box = phone.getBoundingClientRect();
+    const rect = tile.getBoundingClientRect();
+    const width = tip.offsetWidth;
+    const height = tip.offsetHeight;
+    const left = Math.min(Math.max(rect.left - box.left + rect.width / 2 - width / 2, 10), box.width - width - 10);
+    let top = rect.bottom - box.top + 8;
+    if (top + height > box.height - 10) top = rect.top - box.top - height - 8;
+    tip.style.left = `${left}px`;
+    tip.style.top = `${Math.max(10, top)}px`;
+  }
+
+  function hideTip() {
+    if (!tipFor) return;
+    tipFor.classList.remove('active');
+    tipFor.removeAttribute('aria-describedby');
+    tipFor = null;
+    tip.classList.remove('on');
+    setPaused(pausedBeforeTip);
+  }
+
+  phone.addEventListener('pointerover', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const tile = e.target.closest('.badge[data-badge]');
+    if (tile && tile !== tipFor) showTip(tile);
+  });
+  phone.addEventListener('pointerout', (e) => {
+    if (e.pointerType !== 'mouse' || !tipFor) return;
+    const tile = e.target.closest('.badge[data-badge]');
+    if (tile === tipFor && !tile.contains(e.relatedTarget)) hideTip();
+  });
+  phone.addEventListener('pointerup', (e) => {
+    if (e.pointerType === 'mouse') return;
+    const tile = e.target.closest('.badge[data-badge]');
+    if (!tile) return;
+    if (tile === tipFor) hideTip();
+    else showTip(tile);
+  });
+  phone.addEventListener('focusin', (e) => {
+    const tile = e.target.closest('.badge[data-badge]');
+    if (tile && tile.matches(':focus-visible')) showTip(tile);
+  });
+  phone.addEventListener('focusout', (e) => {
+    const tile = e.target.closest('.badge[data-badge]');
+    if (tile && tile === tipFor) hideTip();
+  });
+
+  // ---------- снег ----------
+  const canvas = document.getElementById('snow');
+  const ctx = canvas.getContext('2d');
+  let flakes = [];
+  function resize() {
+    const ratio = window.devicePixelRatio || 1;
+    canvas.width = phone.clientWidth * ratio;
+    canvas.height = phone.clientHeight * ratio;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    flakes = Array.from({ length: 70 }, () => ({
+      x: Math.random() * phone.clientWidth,
+      y: Math.random() * phone.clientHeight,
+      r: 0.6 + Math.random() * 2.2,
+      s: 0.25 + Math.random() * 0.8,
+      d: Math.random() * Math.PI * 2,
+    }));
+  }
+  function snow() {
+    const w = phone.clientWidth;
+    const h = phone.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    for (const f of flakes) {
+      if (!paused) {
+        f.y += f.s;
+        f.d += 0.01;
+        f.x += Math.sin(f.d) * 0.3;
+        if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
+      }
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    requestAnimationFrame(snow);
+  }
+  window.addEventListener('resize', resize);
+
+  // ---------- открытка ----------
+  const fileName = () => `gh-wrapped-${D.year}.png`;
+
+  let blobPromise = null;
+
+  function shareText() {
+    return D.shareText || ['Мой ' + D.year + ' на GitHub', ...stats().filter(([,v]) => v != null).map(([k,v]) => k + ' — ' + num(v))].join('\n');
+  }
+  function cardBlob() {
+    if (!blobPromise) {
+      blobPromise = new Promise((resolve, reject) => {
+        cardCanvas().toBlob((blob) => (blob ? resolve(blob) : reject(new Error('toBlob failed'))), 'image/png');
+      });
+    }
+    return blobPromise;
+  }
+
+  let toastTimer = null;
+  function toast(text) {
+    let el = document.getElementById('toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'toast';
+      el.className = 'toast';
+      phone.appendChild(el);
+    }
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  async function shareCard() {
+    setPaused(true);
+    try {
+      const blob = await cardBlob();
+      const file = new File([blob], fileName(), { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: `Мой ${D.year} на GitHub`, text: shareText() });
+        return 'shared';
+      }
+      if (navigator.clipboard && window.ClipboardItem) {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        toast('Открытка в буфере — вставь её в чат');
+        return 'clipboard';
+      }
+      downloadCard();
+      toast('Открытка скачана — прикрепи её к сообщению');
+      return 'download';
+    } catch (error) {
+      if (error && error.name === 'AbortError') return 'cancelled';
+      downloadCard();
+      toast('Не вышло поделиться — открытка скачана');
+      return 'fallback';
+    } finally {
+      setPaused(false);
+    }
+  }
+
+  function openSheet() {
+    let sheet = document.getElementById('sheet');
+    if (!sheet) {
+      sheet = document.createElement('div');
+      sheet.id = 'sheet';
+      sheet.className = 'sheet-backdrop';
+      sheet.dataset.action = 'close-sheet';
+      sheet.innerHTML = `
+        <div class="sheet" data-sheet>
+          <div class="sheet-title">Поделиться итогами</div>
+          <button class="sheet-item" data-action="share"><span class="ic">⤴</span><span>Поделиться открыткой</span></button>
+          <button class="sheet-item" data-action="copy-text"><span class="ic">📝</span><span>Скопировать текст</span></button>
+          <button class="sheet-item" data-action="download"><span class="ic">⬇</span><span>Скачать открытку</span></button>
+          <button class="sheet-cancel" data-action="close-sheet">Отмена</button>
+        </div>`;
+      phone.appendChild(sheet);
+    }
+    cardBlob();
+    setPaused(true);
+    requestAnimationFrame(() => sheet.classList.add('open'));
+  }
+
+  function closeSheet() {
+    const sheet = document.getElementById('sheet');
+    if (!sheet || !sheet.classList.contains('open')) return;
+    sheet.classList.remove('open');
+    setPaused(false);
+  }
+
+  async function copyText() {
+    try {
+      await navigator.clipboard.writeText(shareText());
+      toast('Текст скопирован');
+    } catch (error) {
+      toast('Не удалось скопировать текст');
+    }
+  }
+
+  function downloadCard() {
+    const link = document.createElement('a');
+    link.download = fileName();
+    link.href = cardCanvas().toDataURL('image/png');
+    link.click();
+  }
+
+  function cardCanvas() {
+    const card = document.createElement('canvas');
+    card.width = 1080;
+    card.height = 1920;
+    const g = card.getContext('2d');
+    const bg = g.createLinearGradient(0,0,1080,1920);
+    bg.addColorStop(0,'#1d3760');
+    bg.addColorStop(1,'#080e20');
+    g.fillStyle = bg;
+    g.fillRect(0,0,1080,1920);
+    const line = (s,x,y,size,color,width=920) => {
+      g.fillStyle = color;
+      g.font = '600 ' + size + 'px system-ui';
+      g.fillText(s,x,y,width);
+    };
+    line('МОЙ ' + D.year + ' НА GITHUB',80,160,40,'#f6c453');
+    line('GitHub',80,365,136,'#fff');
+    if (D.persona) line(D.persona.emoji + ' ' + D.persona.title,80,480,48,'#bfe3ff');
+    postcardStats().forEach(([k,v],i) => {
+      const x = 80+(i%2)*480, y = 735+Math.floor(i/2)*216;
+      line(v,x,y,88,'#fff',430);
+      line(k,x,y+66,40,'#bfe3ff',430);
+    });
+    badges().forEach((b,i) => {
+      const x = 94+(i%5)*184, y = 1450+Math.floor(i/5)*154;
+      line(b.emoji,x,y,72,'#fff');
+      line('★'.repeat(b.level)+'☆'.repeat(3-b.level),x,y+43,29,'#f6c453');
+    });
+    return card;
+  }
+  async function startLive() {
+    showProgress();
+    await pollOnce();
+    const asked = params.has('story') ? Number(params.get('story')) : null;
+    const spot = loadSpot();
+    // Пока идёт сбор, страница сама на слайды не уходит: открываются по кнопке «Смотреть» с того же места.
+    if (spot && Number.isInteger(spot.story)) current = spot.story;
+    if (asked != null && nextReady(asked, 1) >= 0) show(asked);
+    else if (finished() && params.get('view') !== 'progress' && spot && spot.mode === 'stories' && nextReady(spot.story, 1) >= 0) show(spot.story);
+    else showProgress();
+    setTimeout(pollLoop, 1500);
+  }
+
+  resize();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) snow();
+  window.__wrappedShow = show;
+  window.__wrapped = {
+    durations: stories.map((s) => s.duration), show, showProgress, shareCard, shareText, cardBlob, cardCanvas,
+    openSheet, closeSheet, status: () => status, mode: () => mode, ready: () => stories.map((_, i) => isReady(i)),
+  };
+  if (LIVE) startLive();
+  else show(params.has('story') ? Number(params.get('story')) || 0 : loadSpot()?.story || 0);
+  requestAnimationFrame(tick);
+})();
+
+</script>
+</body>
+</html>

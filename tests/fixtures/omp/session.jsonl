@@ -1,0 +1,6 @@
+{"type":"session","timestamp":"2025-12-31T22:00:00Z","cwd":"/services/sample"}
+{"type":"message","timestamp":"2025-12-31T22:00:01Z","message":{"role":"user","attribution":"user"}}
+{"type":"message","id":"a","timestamp":"2026-01-01T00:00:00Z","message":{"role":"assistant","model":"P/M","usage":{"input":2,"output":3,"cacheRead":5,"cacheWrite":1,"totalTokens":11,"cost":{"total":0.2}},"content":[{"type":"toolCall","id":"t","name":"read_file"}]}}
+{"type":"message","timestamp":"2026-01-01T00:00:01Z","message":{"role":"toolResult","toolCallId":"t","toolName":"read_file","isError":true}}
+{"type":"model_usage","timestamp":"2026-01-01T00:00:02Z","model":"M","usage":{"output":1,"cost":{"total":0.1}}}
+invalid
