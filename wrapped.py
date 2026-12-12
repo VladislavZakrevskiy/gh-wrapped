@@ -20,6 +20,7 @@ from sources.github import identity
 
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT / "site"
+SCRIPTS = ("html2canvas.min.js", "fflate.min.js", "app.js")
 
 
 class Progress:
@@ -28,7 +29,7 @@ class Progress:
         self.stages = {sid: {"label": label, "state": "pending", "note": "", "seconds": None}
                        for sid, label, _ in SOURCES}
         self.stages = {k:dict(label=v,state="pending",note="") for k,v in
-                       [("calendar","Календарь"),("development","PR и ревью"),("received","Звёзды")]} | self.stages
+                       [("calendar","Календарь"),("development","PR и ревью"),("received","Звёзды"),("commits","Коммиты и файлы")]} | self.stages
         self.error = None
         self.finished = False
         self.data_version = 0
@@ -136,6 +137,8 @@ def export_html(ctx: Ctx, out_path: Path):
             raise SystemExit(f"нет {data_path}: сначала запусти сбор без --export")
         data = json.loads(data_path.read_text(encoding="utf-8"))
     meta = data.get("_meta", {})
+    if not ctx.demo and not meta.get("commit_scan"):
+        raise SystemExit("Обновился подсчёт файлов. Сначала запусти сбор без --export")
     if not ctx.demo and (meta.get("enabled") != ctx.enabled or
                          meta.get("include_external") != ctx.include_external or data.get("tz") != ctx.tz_name):
         raise SystemExit("data.json собран с другим набором источников; пересобери без --export")
@@ -152,12 +155,13 @@ def export_html(ctx: Ctx, out_path: Path):
                           for name,count,hidden in gh.get("projects",[])]
     index = (SITE / "index.html").read_text(encoding="utf-8")
     style = (SITE / "style.css").read_text(encoding="utf-8")
-    app = (SITE / "app.js").read_text(encoding="utf-8")
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     index = index.replace('<link rel="stylesheet" href="style.css">', f"<style>\n{style}\n</style>")
     index = index.replace('<script src="data.js"></script>',
                           f"<script>window.WRAPPED = {payload}; window.WRAPPED_LIVE = false;</script>")
-    index = index.replace('<script src="app.js"></script>', f"<script>\n{app}\n</script>")
+    for name in SCRIPTS:
+        script = (SITE / name).read_text(encoding="utf-8")
+        index = index.replace(f'<script src="{name}"></script>', f"<script>\n{script}\n</script>")
     out_path.write_text(index, encoding="utf-8")
     print(f"экспорт: {out_path}")
 
@@ -189,7 +193,7 @@ def make_handler(ctx: Ctx, progress: Progress, demo: bool, runtime: dict):
             if path == "/":
                 return self.send((SITE / "index.html").read_text(encoding="utf-8"), "text/html")
             name = path.lstrip("/")
-            if name in ("style.css", "app.js"):
+            if name == "style.css" or name in SCRIPTS:
                 return self.send((SITE / name).read_text(encoding="utf-8"),
                                  "text/css" if name.endswith(".css") else "application/javascript")
             self.send("not found", "text/plain", 404)
@@ -219,7 +223,8 @@ def _run_collect_locked(ctx: Ctx, progress: Progress, share_url=None, runtime=No
         cached = None if ctx.refresh else load(ctx)
         if cached and (cached.get("meta") or {}).get("enabled") != ctx.enabled:
             cached = None
-        if cached and (cached["meta"].get("include_external") != ctx.include_external
+        if cached and (not cached["meta"].get("commit_scan")
+                       or cached["meta"].get("include_external") != ctx.include_external
                        or cached["meta"].get("tz") != ctx.tz_name):
             cached = None
         if cached and cached.get("finished"):

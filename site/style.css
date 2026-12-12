@@ -388,3 +388,15 @@ html, body {
 .scene .ranking, .story h1 { overflow-wrap:anywhere; }
 .progress .bar[hidden] { display:none; }
 .collecting .story { overflow:auto; }
+
+.story:has(.postcard-actions) { overflow-y:auto; }
+.story:has(.postcard-actions) .scene { flex:1 0 auto; }
+.postcard-actions { display:flex; flex-direction:column; gap:7px; }
+.postcard-actions .btn { padding:11px; margin:0; }
+.postcard-actions .link-btn { margin:0; }
+.postcard-actions [aria-disabled="true"] { opacity:.65; cursor:progress; }
+.archive-status { color:var(--ice); font-size:13px; text-align:center; }
+.archive-status:empty { margin:0; height:0; }
+.archive-workspace { position:fixed; top:0; left:-10000px; border:0; pointer-events:none; }
+.archive-frame { width:100vw; height:100vh; border-radius:0; box-shadow:none; }
+.archive-frame .postcard-actions, .archive-frame .sort-models { display:none; }

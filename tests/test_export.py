@@ -17,6 +17,10 @@ class ExportTest(unittest.TestCase):
         wrapped.export_html(self.ctx(), out)
         html = out.read_text(encoding="utf-8")
         self.assertIn("Аня", html)
+        self.assertIn("Скачать все слайды (ZIP)", html)
+        self.assertNotIn("<script src=", html)
+        for script in wrapped.SCRIPTS:
+            self.assertIn((wrapped.SITE / script).read_text(), html)
         self.assertNotIn("tester", html)
         self.assertNotIn("WRAPPED_LIVE = true", html)
         self.assertNotIn("src=\"data.js\"", html)

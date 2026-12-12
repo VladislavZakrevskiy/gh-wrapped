@@ -61,7 +61,7 @@ class GitHubTest(unittest.TestCase):
                     return {'viewer': {field: batch}}
             self.fail(query)
         runtime = {}
-        with patch.object(github,'api',side_effect=fake_api):
+        with patch.object(github,'api',side_effect=fake_api), patch.object(github,'commit_history',return_value=[]):
             wrapped.run_collect(self.ctx, wrapped.Progress(), runtime=runtime)
         g = runtime['data']['github']
         self.assertEqual((g['opened'], g['merged'], g['ai'], g['solo']), (0,1,1,0))
@@ -69,14 +69,14 @@ class GitHubTest(unittest.TestCase):
         self.assertEqual(g['mutual'], [['private-reviewer',1,1]])
         self.assertEqual(g['projects'], [['private/repo-marker',1,True]])
         self.assertEqual(g['hours'][10], 3)
-        self.assertEqual(g['removedMost'],18)
+        self.assertEqual((g['files'],g['added'],g['removed']), (0,0,0))
         out = self.ctx.data_dir/'public.html'
         wrapped.export_html(self.ctx,out)
         for marker in ('private/repo-marker','private-reviewer','Generated with [Claude Code]'):
             self.assertNotIn(marker,out.read_text())
 
     def test_resume_and_partial(self):
-        with patch.object(github,'calendar',return_value={'commits':5}), \
+        with patch.object(github,'commits',return_value={}), patch.object(github,'calendar',return_value={'commits':5}), \
              patch.object(github,'received',return_value={'received':3}), \
              patch.object(github,'development',side_effect=RuntimeError('test')):
             state = {}
@@ -89,6 +89,47 @@ class GitHubTest(unittest.TestCase):
             self.assertFalse(state['data']['partial'])
             self.assertEqual(state['data']['github']['commits'],5)
 
+    def test_commits_across_branches_without_pr(self):
+        repo = dict(id='one', nameWithOwner='owner/private', isEmpty=False, isFork=False,
+                    pushedAt=DATE, visibility='PRIVATE')
+        base = dict(oid='a', committedDate=DATE, additions=12, deletions=5,
+                    changedFilesIfAvailable=2)
+        direct = dict(base, oid='b', changedFilesIfAvailable=1)
+        merge = dict(base, oid='c', changedFilesIfAvailable=1)
+        old = dict(base, oid='d', committedDate='2025-12-31T23:59:59Z')
+        def fake_api(query, **variables):
+            self.assertEqual(query.count('{'), query.count('}'))
+            if 'refs(' in query:
+                self.assertIn('author:{id:"me"}',query)
+                self.assertIn('refs/heads/',query)
+                return {'node':{'refs':connection(
+                    {'target':{'history':connection(old,base,merge)}},
+                    {'target':{'history':connection(base,direct)}})}}
+            for field in ('repositories','repositoriesContributedTo'):
+                if field+'(' in query:
+                    return {'viewer':{field:connection(repo)}}
+            return {'viewer':{'id':'me'}}
+        with patch.object(github,'api',side_effect=fake_api), patch.object(
+                github,'run_gh',side_effect=['["app.py"]\n["src/main.ts"]\n','["merge.go"]\n','["app.py"]\n']) as gh:
+            stats = github.commits(self.ctx)
+            self.assertEqual(stats,github.commits(self.ctx))
+            self.assertEqual(gh.call_count,3)
+            self.assertIn('--paginate',gh.call_args.args[0])
+        self.assertEqual(stats['commits'],3)
+        self.assertEqual((stats['files'],stats['touches']), (3,4))
+        self.assertEqual((stats['added'],stats['removed']), (36,15))
+        self.assertEqual(dict(stats['languages']), {'Python':1,'TypeScript':1,'Go':1})
+        self.assertFalse(stats['truncated'])
+        self.assertEqual(stats['commitDays'],[['owner/private',['2026-03-01'],True]])
+        self.assertEqual(stats['commitHours'][10],3)
+
+    def test_missing_files_are_reported(self):
+        commit = dict(oid='large', changedFilesIfAvailable=3001, additions=32, deletions=0)
+        repo = dict(id='one', nameWithOwner='owner/repo', visibility='PUBLIC')
+        with patch.object(github,'commit_history',return_value=[(repo, github.instant(DATE), commit)]), \
+             patch.object(github,'run_gh',return_value='["README.md"]'):
+            self.assertTrue(github.commits(self.ctx)['truncated'])
+
     def test_parallelism(self):
         t = github.instant(DATE).timestamp()
         timing = compute.parallelism([(t,t+20),(t+5,t+15),(t+10,t+12)],2026,'UTC')
@@ -97,7 +138,7 @@ class GitHubTest(unittest.TestCase):
     def test_external_scope_and_failed_scan(self):
         self.ctx.enabled['pi'] = True
         self.ctx.include_external = True
-        with patch.object(github, 'calendar', return_value={'commits': 1}) as calendar, \
+        with patch.object(github,'commits',return_value={}), patch.object(github, 'calendar', return_value={'commits': 1}) as calendar, \
              patch.object(github, 'development', return_value={}), \
              patch.object(github, 'received', return_value={}), \
              patch('collect.extra.messages', side_effect=[OSError(), [], []]) as messages:

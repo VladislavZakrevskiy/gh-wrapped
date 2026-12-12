@@ -40,6 +40,7 @@ def collect(ctx: Ctx, progress=None, pricing=None, preview=None, previous=None) 
     pricing = pricing or load_pricing()
     raw = {
         "meta": {
+            "commit_scan": True,
             "include_external": ctx.include_external,
             "login": ctx.login,
             "name": ctx.name,
@@ -59,6 +60,7 @@ def collect(ctx: Ctx, progress=None, pricing=None, preview=None, previous=None) 
         ("calendar", "Календарь", github.calendar),
         ("development", "PR и ревью", github.development),
         ("received", "Звёзды", github.received),
+        ("commits", "Коммиты и файлы", partial(github.commits, progress=progress)),
     ]
     if previous:
         raw["github"] = previous["github"]

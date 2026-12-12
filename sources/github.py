@@ -1,5 +1,8 @@
 """Authenticated, read-only GitHub queries. Keep only aggregates between runs."""
+import hashlib
 import json
+import sqlite3
+from contextlib import closing
 import re
 import subprocess
 from collections import Counter, defaultdict
@@ -8,11 +11,11 @@ from pathlib import Path
 from statistics import median
 
 
-def api(query, **variables):
+def run_gh(args, payload=None):
     try:
         result = subprocess.run(
-            ['gh', 'api', '--hostname', 'github.com', 'graphql', '--input', '-'],
-            input=json.dumps({'query': query, 'variables': variables}),
+            ['gh', 'api', '--hostname', 'github.com', *args],
+            input=payload,
             text=True, capture_output=True, timeout=90)
     except FileNotFoundError:
         raise RuntimeError('Установи GitHub CLI и выполни gh auth login') from None
@@ -22,7 +25,12 @@ def api(query, **variables):
         if 'rate limit' in result.stderr.lower():
             raise RuntimeError('Исчерпан лимит GitHub. Повтори сбор позже.')
         raise RuntimeError('GitHub недоступен. Проверь сеть и gh auth status.')
-    payload = json.loads(result.stdout)
+    return result.stdout
+
+
+def api(query, **variables):
+    payload = json.loads(run_gh(['graphql', '--input', '-'],
+                                json.dumps({'query': query, 'variables': variables})))
     if payload.get('errors') or not payload.get('data'):
         raise RuntimeError('GitHub вернул неполные данные. Проверь доступ к репозиториям.')
     data = payload['data']
@@ -86,8 +94,8 @@ def calendar(ctx):
     days = {day['date']: day['contributionCount']
             for week in c['contributionCalendar']['weeks'] for day in week['contributionDays']
             if day['date'].startswith(str(ctx.year)) and day['contributionCount']}
-    return dict(commits=c['totalCommitContributions'], days=days,
-                repos=c['totalRepositoriesWithContributedCommits'],
+    return dict(profileCommits=c['totalCommitContributions'], days=days,
+                profileRepos=c['totalRepositoriesWithContributedCommits'],
                 restricted=c['restrictedContributionsCount'])
 
 
@@ -98,6 +106,86 @@ LANG = {'.py':'Python', '.js':'JavaScript', '.jsx':'JavaScript', '.ts':'TypeScri
         '.tsx':'TypeScript', '.go':'Go', '.rs':'Rust', '.java':'Java', '.kt':'Kotlin',
         '.swift':'Swift', '.cpp':'C++', '.cc':'C++', '.cs':'C#', '.c':'C', '.rb':'Ruby',
         '.php':'PHP', '.html':'HTML', '.css':'CSS', '.vue':'Vue', '.sql':'SQL'}
+
+
+def commit_history(ctx):
+    start, end = period(ctx)
+    viewer = api('query { viewer { id } }')['viewer']['id']
+    args = (', author:{id:' + json.dumps(viewer) + '}, since:"' + start.isoformat() +
+            '", until:"' + (end-timedelta(seconds=1)).isoformat() + '"')
+    fields = 'oid committedDate additions deletions changedFilesIfAvailable'
+    target = ('target{... on Commit{id history(first:50' + args +
+              '){pageInfo{hasNextPage} nodes{' + fields + '}}}}')
+    repositories = {}
+    for field, filters in [('repositories', ''), ('repositoriesContributedTo', ', includeUserRepositories:true')]:
+        for repo in pages('viewer', field, filters, 'id nameWithOwner visibility pushedAt isEmpty isFork'):
+            if not repo['isEmpty'] and (not repo['pushedAt'] or instant(repo['pushedAt']) >= start):
+                repositories[repo['id']] = repo
+    seen = set()
+    for repo in sorted(repositories.values(), key=lambda r: r['isFork']):
+        for ref in pages('Repository', 'refs', ', refPrefix:"refs/heads/"', target, id=repo['id']):
+            tip = ref['target']
+            history = tip['history']
+            items = history['nodes']
+            if history['pageInfo']['hasNextPage']:
+                items = pages('Commit', 'history', args, fields, id=tip['id'])
+            for item in items:
+                stamp = instant(item['committedDate']).astimezone(ctx.tz)
+                if start <= stamp < end and item['oid'] not in seen:
+                    seen.add(item['oid'])
+                    yield repo, stamp, item
+
+
+def commit_files(repo, sha):
+    # Filter out patches in gh. Each REST page produces one JSON line.
+    output = run_gh([f'repos/{repo}/commits/{sha}?per_page=100', '--paginate',
+                     '--jq', '[.files[].filename] | @json'])
+    if not output.strip():
+        raise RuntimeError('GitHub не вернул файлы коммита')
+    return [(hashlib.sha256(path.encode()).hexdigest(), LANG.get(Path(path).suffix.lower()))
+            for line in output.strip().split('\n') for path in json.loads(line)]
+
+
+def commits(ctx, progress=None):
+    history = list(commit_history(ctx))
+    hours = [0] * 24
+    projects = defaultdict(set)
+    private = set()
+    paths = {}
+    added = removed = touches = 0
+    truncated = False
+    ctx.cache_dir.mkdir(parents=True, exist_ok=True)
+    # SHA contents never change. Resume long scans without storing paths or patches.
+    with closing(sqlite3.connect(ctx.cache_dir / 'files.sqlite3', isolation_level=None)) as cache:
+        cache.execute('CREATE TABLE IF NOT EXISTS files (sha TEXT PRIMARY KEY, entries TEXT)')
+        for i, (repo, stamp, item) in enumerate(history, 1):
+            if progress:
+                progress.step(i, len(history))
+            name, sha = repo['nameWithOwner'], item['oid']
+            projects[name].add(stamp.date().isoformat())
+            if repo['visibility'] != 'PUBLIC':
+                private.add(name)
+            hours[stamp.hour] += 1
+            added += item['additions']
+            removed += item['deletions']
+            count = item['changedFilesIfAvailable']
+            if count == 0:
+                continue
+            row = cache.execute('SELECT entries FROM files WHERE sha=?', (sha,)).fetchone()
+            if row:
+                entries = json.loads(row[0])
+            else:
+                entries = commit_files(name, sha)
+                cache.execute('INSERT INTO files VALUES (?,?)', (sha, json.dumps(entries)))
+            truncated |= len(entries) < count if count is not None else len(entries) >= 3000
+            touches += len(entries)
+            for path, lang in entries:
+                paths[repo['id'], path] = lang
+    languages = Counter(lang for lang in paths.values() if lang)
+    return dict(commits=len(history), repos=len(projects),
+                added=added, removed=removed, touches=touches, files=len(paths),
+                languages=languages.most_common(5), truncated=truncated, commitHours=hours,
+                commitDays=[[name, sorted(days), name in private] for name, days in projects.items()])
 
 
 def rows(obj, field, selection):
@@ -121,14 +209,12 @@ def development(ctx):
 
     projects = defaultdict(set)
     private = set()
-    activity = set()
     hours = [0] * 24
     def record(repo, stamp):
         dt = instant(stamp).astimezone(ctx.tz)
         name = repo['nameWithOwner']
         day = dt.date().isoformat()
         projects[name].add(day)
-        activity.add(day)
         hours[dt.hour] += 1
         if repo['visibility'] != 'PUBLIC':
             private.add(name)
@@ -141,18 +227,16 @@ def development(ctx):
         if edge.get('node') and inside(edge['starredAt']):
             stars[edge['node']['id']] = instant(edge['starredAt'])
 
-    metrics = dict(openNow=0, opened=0, merged=0, discarded=0, added=0, removed=0, files=0,
+    metrics = dict(openNow=0, opened=0, merged=0, discarded=0,
                    selfMerged=0, solo=0, firstApproved=0, decisions=0, night=0,
                    friday=0, weekend=0, ai=0, comments=0, longestThread=0)
     durations, waits, star_pr = [], [], []
-    languages, incoming = Counter(), Counter()
+    incoming = Counter()
     months = [0] * 12
-    most_deleted = 0
     review_fields = 'author{__typename login} submittedAt state'
-    fields = ('id createdAt updatedAt closedAt mergedAt mergedBy{login} additions deletions changedFiles body ' +
+    fields = ('id createdAt updatedAt closedAt mergedAt mergedBy{login} body ' +
               REPO + ' reviews(first:20){pageInfo{hasNextPage} nodes{' + review_fields + '}}' +
               ' reviewThreads(first:20){pageInfo{hasNextPage} nodes{comments{totalCount}}}' +
-              ' files(first:30){pageInfo{hasNextPage} nodes{path}}' +
               ' commits(first:15){pageInfo{hasNextPage} nodes{commit{message}}}')
     seen = set()
     for pr in pages('viewer', 'pullRequests', ORDER, fields):
@@ -181,10 +265,6 @@ def development(ctx):
         months[merged.month - 1] += 1
         metrics['merged'] += 1
         metrics['weekend'] += merged.weekday() >= 5
-        metrics['added'] += pr['additions']
-        metrics['removed'] += pr['deletions']
-        metrics['files'] += pr['changedFiles']
-        most_deleted = max(most_deleted, pr['deletions'] - pr['additions'])
         durations.append((merged.timestamp() - created.timestamp(), created.date().isoformat(), merged.date().isoformat()))
         before = sorted((r for r in reviews if instant(r['submittedAt']) <= merged), key=lambda r:r['submittedAt'])
         if before:
@@ -201,15 +281,13 @@ def development(ctx):
             size = thread['comments']['totalCount']
             metrics['comments'] += size
             metrics['longestThread'] = max(metrics['longestThread'], size)
-        languages.update(LANG[ext] for item in rows(pr, 'files', 'path')
-                         if (ext := Path(item['path']).suffix.lower()) in LANG)
         marked = MARKER.search(pr['body'] or '') or any(
             MARKER.search(item['commit']['message']) for item in rows(pr,'commits','commit{message}'))
         metrics['ai'] += bool(marked)
     if durations:
         longest = max(durations)
         metrics.update(fast=min(durations)[0], slow=longest[0], span=longest[1:],
-                       median=median(item[0] for item in durations), removedMost=most_deleted,
+                       median=median(item[0] for item in durations),
                        aiShare=round(100*metrics['ai']/metrics['merged']))
     if waits:
         metrics['firstReview'] = median(waits)
@@ -265,12 +343,9 @@ def development(ctx):
                 linked += ((event.get('closer') or {}).get('author') or {}).get('login') == ctx.login
 
     mutual = incoming & outgoing
-    return dict(metrics, repoNames=list(projects), hours=hours, months=months, stars=len(stars), starDays=min(star_pr, default=None),
+    return dict(metrics, projectDays=[[name,sorted(days),name in private] for name,days in projects.items()], hours=hours, months=months, stars=len(stars), starDays=min(star_pr, default=None),
                 issues=issues, closed=closed, linked=linked, reviews=review_count, reviewed=len(reviewed),
-                approvals=approvals, activity=sorted(activity), languages=languages.most_common(5),
-                projects=sorted([[name,len(days),name in private] for name,days in projects.items()],
-                                key=lambda item:-item[1])[:5],
-                incoming=incoming.most_common(3), outgoing=outgoing.most_common(3),
+                approvals=approvals, incoming=incoming.most_common(3), outgoing=outgoing.most_common(3),
                 mutual=[[name,incoming[name],outgoing[name]] for name,_ in mutual.most_common(3)])
 
 

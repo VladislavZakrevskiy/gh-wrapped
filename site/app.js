@@ -79,7 +79,7 @@
     note(D.partial ? 'Часть источников недоступна' : '')));
   add('overview', 8, () => gh().commits != null, () => panel('Вклад в проекты','Что успел за год',
     tiles([['Коммиты',gh().commits],['Репозитории с коммитами',gh().repos],['Открыто PR',gh().opened],['Ревью',gh().reviews]])+
-    note(gh().restricted ? 'Часть активности скрыта настройками доступа.' : 'По данным профиля GitHub')));
+    note((gh().files == null ? 'По данным профиля GitHub' : 'По всем доступным веткам.' + (gh().profileCommits != null ? ' В профиле GitHub — '+num(gh().profileCommits)+'.' : '')) + (gh().restricted ? ' Часть активности скрыта.' : ''))));
   add('calendar', 9, () => countDays(), () => {
     const days = gh().days;
     const rows = MONTHS.map((m,i) => '<div><small>'+m+'</small>'+Array.from({length:new Date(Date.UTC(D.year,i+1,0)).getUTCDate()},(_,j)=>{
@@ -93,20 +93,22 @@
     const v = MONTHS.map((_,i)=>Object.entries(gh().days).reduce((sum,[day,n])=>sum+(Number(day.slice(5,7))===i+1?n:0),0));
     return panel('По месяцам','Больше всего событий в '+MONTHS_IN[v.indexOf(Math.max(...v))],chart(v,MONTHS,'Вклад в проекты по месяцам',false)+note('За месяц — '+num(Math.max(...v))));
   });
-  add('', 8, () => gh().projects?.length, () => panel('Репозитории','Куда ты возвращался',rank(gh().projects)+note('Дни с открытием PR или задачи, своим слиянием или ревью')));
+  add('', 8, () => gh().projects?.length, () => panel('Репозитории','Куда ты возвращался',rank(gh().projects)+note('Дни с коммитами, открытием PR или задачи, своим слиянием или ревью')));
   add('stars', 8, () => gh().stars || gh().received, () => panel('Звёзды',gh().starDays != null ? 'Сначала звезда. Через '+gh().starDays+' дн. — твой PR' : 'Какие проекты заметили',
     tiles([['Поставил',gh().stars],['Получили твои проекты',gh().received]]) + note('Звёзды за год, которые остались на месте. Полученные — без форков.')));
   add('pulls', 8, () => gh().opened || gh().merged || gh().discarded, () => panel('Pull requests','Принято твоих PR за год',
     hero(num(gh().merged))+tiles([['Открыл',gh().opened],['Из них открыты сейчас',gh().openNow],['Закрыты без слияния',gh().discarded],['Влил сам',gh().selfMerged],['Влил сам без ревью людей',gh().solo]])));
-  add('', 8, () => gh().merged, () => panel('Изменения','А сколько ты удалил?',
-    hero('−'+num(gh().removed))+tiles([['Добавлено строк',gh().added],['Файлов в диффах',gh().files]])+note(gh().removedMost?'Один PR уменьшил проект на '+num(gh().removedMost)+' строк':'Итоги по принятым PR')));
-  add('languages', 8, () => gh().languages?.length, () => panel('Языки','На чём ты писал',rank(gh().languages)+note('По расширениям файлов в принятых PR. Один файл может встретиться в нескольких PR.')));
+  add('changes', 8, () => gh().touches, () => panel('Изменения','А сколько ты удалил?',
+    hero('−'+num(gh().removed))+tiles([['Добавлено строк',gh().added],['Коммитов',gh().commits],
+      ['Разных файлов',gh().files],['Изменений файлов',gh().touches]])+
+    note(gh().truncated ? 'GitHub вернул не все файлы. Часть изменений не вошла в счётчик.' : 'По всем твоим коммитам, включая прямые пуши и слияния. Один SHA считаем один раз.')));
+  add('languages', 8, () => gh().languages?.length, () => panel('Языки','На чём ты писал',rank(gh().languages)+note('По расширениям разных файлов в твоих коммитах.' + (gh().truncated ? ' Часть файлов недоступна.' : ''))));
   add('', 8, () => gh().fast != null, () => panel('Скорость','Самый быстрый PR приняли за '+duration(gh().fast),
     tiles([['Медиана',duration(gh().median)],['Самый долгий',duration(gh().slow)],['До ревью, медиана',gh().firstReview == null ? null : duration(gh().firstReview)]])+
     note(gh().slow>=86400 ? 'Дольше всех ждал PR от '+gh().span[0]+'. Влили '+gh().span[1]+'.' : 'От открытия до слияния')));
   add('hours', 8, () => gh().hours?.some(Boolean), () => panel('На часах','Чаще всего — в '+gh().hours.indexOf(Math.max(...gh().hours))+':00',
-    chart(gh().hours,gh().hours.map((_,i)=>String(i)),'Открытие PR и задач, ревью, свои слияния',false)+
-    note('PR после 18:00 по пятницам — '+gh().friday+' · ночью до 6:00 — '+gh().night+' · принято в выходные — '+gh().weekend)));
+    chart(gh().hours,gh().hours.map((_,i)=>String(i)),'Коммиты, открытие PR и задач, ревью, свои слияния',false)+
+    (gh().night == null ? '' : note('PR после 18:00 по пятницам — '+gh().friday+' · ночью до 6:00 — '+gh().night+' · принято в выходные — '+gh().weekend))));
   add('incoming', 8, () => gh().incoming?.length, () => panel('Твои PR','Кто чаще всех смотрел твой код',rank(gh().incoming)+note('По числу разных PR с ревью за год')));
   add('outgoing', 8, () => gh().reviewed, () => panel('Твои ревью','А чей код чаще смотрел ты?',rank(gh().outgoing)+tiles([['Разных PR',gh().reviewed],['Одобрений',gh().approvals]])));
   add('mutual', 8, () => gh().mutual?.length, () => {
@@ -192,7 +194,15 @@
     const p = D.persona, others = (D.personas || []).filter(a => a.id !== p.id).sort((a,b) => b.score-a.score).slice(0,3);
     return panel('Твой персонаж',p.title,hero(p.emoji) + note(p.about) + (others.length ? note('Ещё в тебе живут') + tiles(others.map(a => [a.title,a.emoji])) : ''));
   });
-  add('', 15, () => true, () => panel('Мой ' + D.year + ' на GitHub',D.name || 'Твоя открытка',('<div class="metrics postcard-metrics">' + postcardStats().map(([k,v]) => '<div><strong>' + esc(v) + '</strong><small>' + esc(k) + '</small></div>').join('') + '</div>') + '<div class="stamp-strip">' + badges().map(b => '<span title="' + esc(b.title) + '">' + esc(b.emoji) + '</span>').join('') + '</div><button class="btn" data-action="open-sheet">Поделиться открыткой</button><button class="link-btn" data-action="restart">Посмотреть ещё раз</button>'));
+  let archiveBusy = false;
+  let archiveStatus = '';
+  add('', 15, () => true, () => panel('Мой ' + D.year + ' на GitHub',D.name || 'Твоя открытка',('<div class="metrics postcard-metrics">' + postcardStats().map(([k,v]) => '<div><strong>' + esc(v) + '</strong><small>' + esc(k) + '</small></div>').join('') + '</div>') + '<div class="stamp-strip">' + badges().map(b => '<span title="' + esc(b.title) + '">' + esc(b.emoji) + '</span>').join('') + `</div>
+    <div class="postcard-actions">
+      <button class="btn" data-action="open-sheet">Поделиться открыткой</button>
+      <button class="btn secondary" data-action="download-stories" aria-disabled="${archiveBusy}">Скачать все слайды (ZIP)</button>
+      <p class="archive-status" role="status" aria-atomic="true">${esc(archiveStatus)}</p>
+      <button class="link-btn" data-action="restart">Посмотреть ещё раз</button>
+    </div>`));
   // ---------- движок ----------
   let tip = null;
   let tipFor = null;
@@ -431,12 +441,13 @@
     bars.forEach((bar, i) => bar.hidden = finished() && !isReady(i));
   }
 
-  const SHARING = ['share', 'open-sheet', 'copy-text', 'download'];
+  const SHARING = ['share', 'open-sheet', 'copy-text', 'download', 'download-stories'];
   const actions = {
     share: () => { closeSheet(); return shareCard(); },
     'open-sheet': () => openSheet(),
     'close-sheet': () => closeSheet(),
     'copy-text': () => { closeSheet(); return copyText(); },
+    'download-stories': () => downloadStories(),
     download: () => { closeSheet(); downloadCard(); },
     'model-order': () => {
       modelOrder = modelOrder === 'tokens' ? 'cost' : 'tokens';
@@ -729,6 +740,101 @@
     link.download = fileName();
     link.href = cardCanvas().toDataURL('image/png');
     link.click();
+  }
+
+  function updateArchiveStatus(message) {
+    archiveStatus = message;
+    const button = storyEl.querySelector('[data-action="download-stories"]');
+    if (!button) return;
+    button.setAttribute('aria-disabled', String(archiveBusy));
+    storyEl.querySelector('.archive-status').textContent = message;
+  }
+
+  async function downloadStories() {
+    if (archiveBusy) return;
+    archiveBusy = true;
+    const frame = document.createElement('iframe');
+    try {
+      const visibleStories = selected().map(i => stories[i]);
+      const original = D, github = {...gh()};
+      github.projects = github.projects?.map(([project, count, hidden]) =>
+        [hidden ? 'Приватный проект' : project.split('/').pop(), count]);
+      for (const key of ['incoming', 'outgoing', 'mutual']) {
+        github[key] = github[key]?.map(([, ...counts], i) => ['Участник ' + (i + 1), ...counts]);
+      }
+      const pages = [];
+      try {
+        D = {...D, name: 'Ты', github: {...github, joined: null},
+          extras: D.extras?.map(([, count], i) => ['Инструмент ' + (i + 1), count])};
+        for (const story of visibleStories) pages.push(story.render());
+      } finally {
+        D = original;
+      }
+      const name = 'gh-wrapped-' + D.year + '.zip';
+      const width = 432, height = 768;
+      // Use the real story markup and stylesheet in a separate portrait viewport.
+      // No page navigation, replay, localStorage writes or network resources.
+      frame.title = 'Подготовка слайдов';
+      frame.setAttribute('aria-hidden', 'true');
+      frame.inert = true;
+      frame.tabIndex = -1;
+      frame.className = 'archive-workspace';
+      frame.style.width = width + 'px';
+      frame.style.height = height + 'px';
+      document.body.appendChild(frame);
+      const doc = frame.contentDocument;
+      doc.documentElement.lang = document.documentElement.lang;
+      const style = doc.createElement('style');
+      const sheet = document.querySelector('head > link[href="style.css"], head > style').sheet;
+      style.textContent = Array.from(sheet.cssRules, r => r.cssText).join('\n');
+      doc.head.appendChild(style);
+      const surface = doc.createElement('div');
+      surface.className = 'phone archive-frame';
+      doc.body.appendChild(surface);
+      if (canvas.width && canvas.height && getComputedStyle(canvas).display !== 'none') {
+        const snowLayer = canvas.cloneNode(false);
+        snowLayer.removeAttribute('id');
+        snowLayer.getContext('2d').drawImage(canvas, 0, 0);
+        surface.appendChild(snowLayer);
+      }
+      const page = doc.createElement('div');
+      page.className = 'story';
+      surface.appendChild(page);
+      const files = Object.create(null);
+      for (let i = 0; i < pages.length; i++) {
+        updateArchiveStatus(`Готовлю слайд ${i + 1} из ${pages.length}…`);
+        page.innerHTML = pages[i];
+        const title = page.querySelector('.kicker').textContent;
+        const image = await window.html2canvas(surface, {
+          width, height, windowWidth: width, windowHeight: height, scale: 2.5,
+          logging: false, backgroundColor: '#0b1530',
+        });
+        const png = await new Promise((resolve, reject) => image.toBlob(
+          blob => blob ? resolve(blob) : reject(new Error('PNG encoding failed')), 'image/png'));
+        image.width = image.height = 0;
+        files[String(i + 1).padStart(2, '0') + ' - ' + title + '.png'] = new Uint8Array(await png.arrayBuffer());
+      }
+      // PNG is already compressed; store the entries without deflating them again.
+      const zip = new Blob([window.fflate.zipSync(files, {level: 0})], {type: 'application/zip'});
+      const link = document.createElement('a');
+      link.download = name;
+      link.href = URL.createObjectURL(zip);
+      try {
+        document.body.appendChild(link);
+        link.click();
+      } finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      }
+      archiveStatus = `Архив готов. Слайдов: ${pages.length}.`;
+    } catch (error) {
+      console.error('Не удалось собрать архив слайдов', error);
+      archiveStatus = 'Не удалось скачать архив. Попробуй ещё раз.';
+    } finally {
+      frame.remove();
+      archiveBusy = false;
+      updateArchiveStatus(archiveStatus);
+    }
   }
 
   function cardCanvas() {

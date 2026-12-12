@@ -264,6 +264,18 @@ def build(raw, pricing=None, *, share_url=None):
     github = raw.get("github") or None
     if github:
         github = dict(github)
+        by_repo, hidden = {}, set()
+        for name, dates, private in github.pop("projectDays", []) + github.pop("commitDays", []):
+            by_repo.setdefault(name, set()).update(dates)
+            if private:
+                hidden.add(name)
+        github["projects"] = sorted([[name,len(dates),name in hidden] for name,dates in by_repo.items()],
+                                    key=lambda item:-item[1])[:5]
+        github["activity"] = sorted(set().union(*by_repo.values()))
+        if "commitHours" in github:
+            github["hours"] = [a+b for a,b in zip(github.get("hours", [0]*24), github.pop("commitHours"))]
+        if "commits" not in github and "profileCommits" in github:
+            github.update(commits=github["profileCommits"], repos=github["profileRepos"])
     totals_for_metric = {
         "sessions": totals["sessions"], "turns": totals["turns"],
         "subagents": totals["subagents"], "tokens": totals["tokens"],
@@ -334,8 +346,7 @@ def build(raw, pricing=None, *, share_url=None):
     timing = parallelism((agents_raw.get("codex") or {}).get("intervals",[]), year, meta.get("tz"))
     share_text = f"Мой {year} на GitHub"
     if github:
-        github["matchingProjects"] = sum("github:"+name.lower() in projects for name in github.get("repoNames",[]))
-        github.pop("repoNames",None)
+        github["matchingProjects"] = sum("github:"+name.lower() in projects for name in by_repo)
         github["sharedDays"] = len(set(github.get("activity",[])) & {d for d,v in days.items() if v["turns"]})
         github["streak"] = _streak(github.get("days",{}))
         summary = [("Коммиты","commits"),("Принято PR","merged"),("Ревью","reviews")]
@@ -362,7 +373,7 @@ def build(raw, pricing=None, *, share_url=None):
         share_text += "\n" + share_url
 
     return {
-        "_meta": {"login": login, "year": year,
+        "_meta": {"commit_scan": meta.get("commit_scan"), "login": login, "year": year,
                   "enabled": meta.get("enabled"), "include_external": meta.get("include_external"),
                   "pricing": meta.get("pricing_snapshot")},
         "login": login, "name": name, "year": year,
